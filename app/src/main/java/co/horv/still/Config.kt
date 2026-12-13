@@ -5,11 +5,13 @@ import org.json.JSONObject
 
 val paper = mapOf("Background" to "F7F5E9", CLOCK to "155637", DATE to "19281D", "Apps" to "19281D", PLAYER to "19281D")
 val forest = paper.mapValues { if (it.key == "Background") "10271E" else "F7F5E9" }
+val amoled = paper.mapValues { if (it.key == "Background") "000000" else "FFFFFF" }
+val palettes = mapOf("AMOLED" to amoled, "Paper" to paper, "Forest" to forest)
 
 data class Config(
     val order: List<String> = defaults,
     val hidden: Set<String> = emptySet(),
-    val colors: Map<String, String> = paper,
+    val colors: Map<String, String> = amoled,
     val font: String = "Instrument",
     val names: Map<String, String> = emptyMap(),
     val excluded: Set<String> = emptySet(),

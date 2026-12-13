@@ -34,6 +34,9 @@ class ScreenTour {
         SystemClock.sleep(350) // settle Android's window and keyboard animations
         check(device.currentPackageName == context.packageName)
         val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        if (name == "01-first-run" || name == "02-amoled") {
+            check(image.getPixel(width / 2, height / 3) == android.graphics.Color.BLACK) { "Expected true black" }
+        }
         if (name == "03-photo") {
             val sky = image.getPixel(width / 2, height / 3)
             check(sky != image.getPixel(width / 2, height / 2)) { "Wallpaper did not render" }
@@ -77,9 +80,10 @@ class ScreenTour {
             check(device.wait(Until.gone(By.text("All apps")), 3000))
             find("Messages")
         })
+        finish(launch(settings.copy(colors = paper)).also { capture("03-paper", "Messages") })
         val home = launch(settings)
         try {
-            capture("03-paper", "Messages")
+            capture("02-amoled", "Messages")
             find("Messages").longClick()
             capture("03-home-edit", "Hide from search")
             find("Close").click()

@@ -13,7 +13,8 @@ nav {gap:22px;font-weight:bold;white-space:nowrap}
 #fdroid,#download {background:#155637;color:#f7f5e9;padding:13px 19px;border-radius:28px}
 figure {width:30%;container-type:inline-size;margin:0}
 .phone {--ink:#19281d;--bg:#f7f5e9;--accent:#155637;position:relative;display:flex;flex-direction:column;aspect-ratio:310/650;border-radius:11.5cqw;padding:16cqw 8cqw 13cqw;background:var(--bg);color:var(--ink);box-shadow:0 0 0 4px #1b201d,0 16px 24px -10px #17271644}
-.forest,.film {--bg:#10271e;--ink:#f7f5e9;--accent:#f7f5e9}
+.amoled {--bg:#000;--ink:#fff;--accent:#fff}
+.film {--bg:#10271e;--ink:#f7f5e9;--accent:#f7f5e9}
 .film {background:linear-gradient(#f7f5e9aa,#f7f5e955 22%,transparent 30%,#08161099 45%,#081610d9),var(--photo,url(lake.jpg)) center/cover}
 .phone:before,.phone:after {content:'';position:absolute;left:50%;transform:translateX(-50%);border-radius:20px}
 .phone:before {top:3cqw;background:#101210;width:3.6cqw;height:3.6cqw}

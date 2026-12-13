@@ -49,6 +49,13 @@ val fonts = mapOf(
 private val ink = Color(0xFF19281D)
 private val ivory = Color(0xFFF7F5E9)
 private val pine = Color(0xFF10271E)
+private val monochrome = darkColorScheme(
+    primary = Color.White, onPrimary = Color.Black, secondary = Color.White, onSecondary = Color.Black,
+    background = Color.Black, onBackground = Color.White, surface = Color.Black, onSurface = Color.White,
+    surfaceTint = Color.White, surfaceContainer = Color.Black, surfaceContainerHigh = Color(0xFF181818),
+    surfaceVariant = Color(0xFF181818), onSurfaceVariant = Color(0xFFBDBDBD),
+    outline = Color(0xFF888888), outlineVariant = Color(0xFF444444)
+)
 private val light = lightColorScheme(primary = Color(0xFF155637), surface = ivory, onSurface = ink,
     surfaceContainerHigh = ivory, onSurfaceVariant = Color(0xFF48554B), outline = Color(0xFF838A80))
 private val dark = darkColorScheme(primary = Color(0xFFB6E6BD), surface = pine, onSurface = ivory,
@@ -61,6 +68,9 @@ fun StillTheme(config: Config, photo: Boolean, content: @Composable () -> Unit) 
     val view = LocalView.current
     SideEffect {
         val window = (view.context as Activity).window
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = photo || background != Color.Black
+        }
         WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightStatusBars = !useDark
             isAppearanceLightNavigationBars = !useDark
@@ -83,7 +93,12 @@ fun StillTheme(config: Config, photo: Boolean, content: @Composable () -> Unit) 
             labelMedium = type(14, 19, FontWeight.Medium, -0.1)
         )
     }
-    MaterialTheme(colorScheme = if (useDark) dark else light, typography = typography, content = content)
+    val scheme = when {
+        !photo && background == Color.Black -> monochrome
+        useDark -> dark
+        else -> light
+    }
+    MaterialTheme(colorScheme = scheme, typography = typography, content = content)
 }
 
 @Composable
@@ -146,7 +161,7 @@ fun ToggleRow(label: String, checked: Boolean, modifier: Modifier = Modifier,
 @Composable
 fun Choices(labels: Collection<String>, selected: String?, choose: (String) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         labels.forEach { label ->
             val active = label == selected
             Column(Modifier.pressBounds().selectable(active, role = Role.RadioButton) { choose(label) }

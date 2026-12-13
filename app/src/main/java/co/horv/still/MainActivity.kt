@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         var config by remember { mutableStateOf(prefs.getString("config", null)?.let { runCatching { Config.decode(it) }.getOrNull() } ?: Config(
             order = prefs.getString("order", null)?.split('|') ?: defaults,
             hidden = prefs.getStringSet("hidden", emptySet()).orEmpty(),
-            colors = paper.mapValues { prefs.getString(it.key, it.value)!! },
+            colors = amoled.mapValues { prefs.getString(it.key, it.value)!! },
             font = prefs.getString("font", "Instrument")!!)) }
         var photo by remember { mutableStateOf(prefs.getString("photo", null)) }
         LaunchedEffect(config, photo) {
@@ -224,10 +224,10 @@ class MainActivity : ComponentActivity() {
                     SectionTitle("Typeface")
                     Choices(fonts.keys, font) { update(config.copy(font = it)) }
                     SectionTitle("Colors")
-                    val selected = when { photo != null -> "Photo"; colors == paper -> "Paper"; colors == forest -> "Forest"; else -> null }
-                    Choices(listOf("Paper", "Forest", "Photo"), selected) { choice ->
+                    val selected = if (photo != null) "Photo" else palettes.entries.find { it.value == colors }?.key
+                    Choices(palettes.keys + "Photo", selected) { choice ->
                         if (choice == "Photo") pick.launch(arrayOf("image/*")) else {
-                            update(config.copy(colors = if (choice == "Paper") paper else forest)); updatePhoto(null)
+                            update(config.copy(colors = palettes.getValue(choice))); updatePhoto(null)
                         }
                     }
                     colors.forEach { (name, hex) -> key(name) {

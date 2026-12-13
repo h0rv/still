@@ -1,7 +1,7 @@
 const picker = document.querySelector('input');
 const film = document.querySelector('.film');
 const paper = document.querySelector('.paper');
-const forest = document.querySelector('.forest');
+const amoled = document.querySelector('.amoled');
 const note = document.querySelector('aside');
 const result = document.querySelector('#result');
 let revision = 0;
@@ -10,7 +10,8 @@ document.querySelector('#choose').onclick = () => picker.click();
 document.querySelector('#reset').onclick = reset;
 function reset() {
   revision++;
-  for (const phone of [paper, forest, film]) phone.removeAttribute('style');
+  for (const phone of [paper, amoled, film]) phone.removeAttribute('style');
+  amoled.nextElementSibling.textContent = 'AMOLED';
   film.classList.remove('custom');
   note.hidden = true;
 }
@@ -56,7 +57,8 @@ picker.onchange = async () => {
     canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
     film.style.setProperty('--photo', `url(${canvas.toDataURL('image/jpeg', .85)})`);
     film.classList.add('custom');
-    for (const [phone, bg, ink] of [[paper, light, dark], [forest, dark, light]]) {
+    amoled.nextElementSibling.textContent = 'Dark';
+    for (const [phone, bg, ink] of [[paper, light, dark], [amoled, dark, light]]) {
       phone.style.setProperty('--bg', bg);
       phone.style.setProperty('--ink', ink);
       phone.style.setProperty('--accent', ink);
