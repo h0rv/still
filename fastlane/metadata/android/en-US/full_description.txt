@@ -1,0 +1,3 @@
+Pin apps, rearrange your home screen and pick your own colors or wallpaper. Search all installed apps by name.
+
+Optional playback controls use Android media sessions and require notification access. Still does not need internet access.

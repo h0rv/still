@@ -1,0 +1,26 @@
+[tools]
+java = "temurin-21"
+
+[env]
+ANDROID_HOME = "{{env.HOME}}/Library/Android/sdk"
+_.path = ["{{env.HOME}}/Library/Android/sdk/platform-tools"]
+
+[tasks.site]
+run = "open site/index.html"
+
+[tasks.screenshots]
+run = "bash scripts/screenshots.sh"
+
+[tasks.emulator]
+run = "bash scripts/emulator.sh"
+
+[tasks.setup]
+run = "bash setup.sh"
+
+[tasks.check]
+run = "./gradlew testDebugUnitTest assembleDebug"
+
+[tasks.run]
+run = """
+./gradlew installDebug && adb shell am start -n co.horv.still/.MainActivity
+"""

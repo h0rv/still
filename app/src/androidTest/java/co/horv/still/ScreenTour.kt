@@ -1,0 +1,140 @@
+package co.horv.still
+
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.IntentFilter
+import android.net.Uri
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import org.junit.Test
+import java.io.File
+
+/** Drive the real activity on the English Still AVD. Never seed the user's install. */
+class ScreenTour {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val device = UiDevice.getInstance(instrumentation)
+    private val width = device.displayWidth
+    private val height = device.displayHeight
+    private val output = File(context.filesDir, "screens")
+
+    private fun find(text: String) = requireNotNull(device.wait(Until.findObject(By.text(text)), 4000)) {
+        "Expected '$text' in ${device.currentPackageName}"
+    }
+
+    private fun capture(name: String, expected: String) {
+        find(expected)
+        instrumentation.waitForIdleSync()
+        SystemClock.sleep(350) // settle Android's window and keyboard animations
+        check(device.currentPackageName == context.packageName)
+        val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        if (name == "03-photo") {
+            val sky = image.getPixel(width / 2, height / 3)
+            check(sky != image.getPixel(width / 2, height / 2)) { "Wallpaper did not render" }
+        }
+        File(output, "$name.png").outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        image.recycle()
+    }
+
+    private fun launch(settings: Config, photo: Uri? = null): Activity {
+        check(context.packageName == "co.horv.still.visual")
+        check(context.getSharedPreferences("still", Context.MODE_PRIVATE).edit().clear()
+            .putString("config", settings.encode()).putString("photo", photo?.toString()).commit())
+        return instrumentation.startActivitySync(Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+    }
+
+    private fun finish(activity: Activity) {
+        instrumentation.runOnMainSync { activity.finishAndRemoveTask() }
+        instrumentation.waitForIdleSync()
+    }
+
+    @Test fun tour() {
+        output.mkdirs()
+        val packages = listOf("calendar", "camera2", "deskclock", "messaging", "dialer")
+        val ids = packages.map { name ->
+            val intent = context.packageManager.getLaunchIntentForPackage("com.android.$name")
+            requireNotNull(intent?.component) { "Use the Still AVD: missing $name" }.flattenToString()
+        }
+        val settings = Config(order = listOf(CLOCK, DATE, GAP) + ids + PLAYER,
+            names = ids.zip(listOf("Calendar", "Camera", "Clock", "Messages", "Phone")).toMap())
+        finish(launch(Config()).also { capture("01-first-run", "Choose apps") })
+        val dark = settings.copy(colors = forest)
+        val lake = File(context.dataDir, "lake.jpg")
+        check(lake.isFile) { "Missing photo fixture" }
+        finish(launch(dark, Uri.fromFile(lake)).also { capture("03-photo", "Messages") })
+        finish(launch(dark).also {
+            capture("02-forest", "Messages")
+            device.swipe(width / 2, height / 2, width / 2, height / 5, 18)
+            capture("04-dark-search", "All apps")
+            device.swipe(width / 2, height / 4, width / 2, height / 2, 22)
+            check(device.wait(Until.gone(By.text("All apps")), 3000))
+            find("Messages")
+        })
+        val home = launch(settings)
+        try {
+            capture("03-paper", "Messages")
+            find("Messages").longClick()
+            capture("03-home-edit", "Hide from search")
+            find("Close").click()
+            find("Phone")
+            device.swipe(width / 2, height / 2, width / 2, height / 5, 18)
+            capture("04-apps", "All apps")
+            device.findObject(By.clazz("android.widget.EditText")).text = "cam"
+            capture("05-search", "Camera")
+            device.findObject(By.clazz("android.widget.EditText")).text = "zzzzzz"
+            capture("05-unmatched", "No matching apps")
+            find("Edit").click()
+            find("Date").click()
+            capture("06-edit", "Choose apps")
+            val prefs = context.getSharedPreferences("still", Context.MODE_PRIVATE)
+            check(DATE in Config.decode(requireNotNull(prefs.getString("config", null))).hidden)
+            find("Date").click()
+            val grip = device.findObject(By.desc("Move Camera")).visibleCenter
+            val target = find("Calendar").visibleCenter
+            device.swipe(grip.x, grip.y, grip.x, target.y, 36)
+            capture("06-reordered", "Choose apps")
+            val saved = context.getSharedPreferences("still", Context.MODE_PRIVATE).getString("config", null)
+            check(Config.decode(requireNotNull(saved)).order == settings.order.move(4, -1)) { "Drag did not reorder apps" }
+            for ((number, side) in listOf("07" to "left", "08" to "right")) {
+                find("Swipe $side").click()
+                capture("$number-$side", "No shortcut")
+                find("Done").click()
+            }
+            find("Choose apps").click()
+            capture("09-pins", "Calendar")
+            device.findObjects(By.text("Edit")).first().click()
+            capture("10-options", "Notification dot")
+            val name = device.findObjects(By.clazz("android.widget.EditText")).last()
+            name.click()
+            name.text = "Agenda"
+            capture("10-rename", "Save")
+            find("Save").click()
+            find("Agenda")
+            find("Done").click()
+            find("Choose apps")
+            device.swipe(width / 2, height * 4 / 5, width / 2, height / 4, 55)
+            capture("11-appearance", "Forest")
+            device.swipe(width / 2, height * 4 / 5, width / 2, height / 4, 55)
+            capture("12-access", "Accessibility")
+            // Return a private fixture instead of navigating Android's document picker.
+            val file = File(context.cacheDir, "settings.json").apply { writeText(settings.encode()) }
+            val filter = IntentFilter(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                addDataType("*/*")
+            }
+            val result = Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(file)))
+            val monitor = instrumentation.addMonitor(filter, result, true)
+            try {
+                find("Import").click()
+                capture("13-import", "Replace settings?")
+            } finally { instrumentation.removeMonitor(monitor) }
+        } finally { finish(home) }
+    }
+}
