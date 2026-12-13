@@ -27,13 +27,15 @@ jobs:
           ref: main
           persist-credentials: false
       - uses: actions/configure-pages@v5
-      - name: Enable download only for a published APK
+      - name: Prefer F-Droid when listed, otherwise offer a signed release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           releases=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft == false and .prerelease == false)][0].assets[]?.name')
-          if grep -Fxq Still.apk <<< "$releases"; then
-            sed -i 's/hidden id="download"/id="download"/; s/id="build"/hidden id="build"/' site/index.html
+          if curl -fsSL --max-time 10 https://f-droid.org/api/v1/packages/co.horv.still | jq -e '.packages | length > 0' >/dev/null; then
+            sed -i 's/hidden id="fdroid"/id="fdroid"/; /id="pending"/d' site/index.html
+          elif grep -Fxq Still.apk <<< "$releases"; then
+            sed -i 's/hidden id="download"/id="download"/; /id="pending"/d' site/index.html
           fi
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -3,18 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Still is a free, open source Android launcher. Keep your favorite apps and your current listen close at hand.">
+<meta name="description" content="Still is a free, open source Android launcher with text shortcuts and optional playback controls.">
 <title>Still · An Android launcher</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <div><h1>Still</h1><p>An Android home screen for the apps you use and the things you listen to.</p></div>
-  <nav>
-    <a hidden id="download" href="https://github.com/h0rv/still/releases/latest/download/Still.apk">Download APK ↓</a>
-    <a id="build" href="https://github.com/h0rv/still#build">Build it yourself ↗</a>
-    <a href="https://github.com/h0rv/still">GitHub ↗</a>
-  </nav>
+  <div><h1>Still</h1><p>A quieter home screen for Android.</p></div>
+  <nav><a href="#install">Install ↓</a><a href="https://github.com/h0rv/still">GitHub ↗</a></nav>
 </header>
 <main aria-label="Design previews">
   <figure><div class="phone paper"></div><figcaption>Paper</figcaption></figure>
@@ -27,7 +23,15 @@
   <div class="player"><div><strong>Kitchen Confidential</strong><small>Anthony Bourdain</small></div><span class="play" aria-hidden="true"></span></div>
 </template>
 <aside hidden aria-live="polite"><span id="result"></span> <button id="reset">Reset</button></aside>
-<footer><span>Free and open source · Android 9+</span><a href="https://images.unsplash.com/photo-1470770841072-f978cf4d019e">Photo from Unsplash ↗</a><span>Design previews · <a href="https://github.com/h0rv/still#install">Install instructions ↗</a></span></footer>
+<section id="install">
+  <h2>Install Still</h2>
+  <div>
+    <a hidden id="fdroid" href="https://f-droid.org/packages/co.horv.still/">Install with F-Droid ↗</a>
+    <a hidden id="download" href="https://github.com/h0rv/still/releases/latest/download/Still.apk">Download APK ↓</a>
+    <p id="pending">Still isn’t on F-Droid yet.</p>
+    <p>After installing, go to Settings → Apps → Default apps → Home app and select <strong>Still</strong>.</p>
+  </div>
+</section>
 <script>
 const preview = document.querySelector('template');
 for (const phone of document.querySelectorAll('.phone')) phone.append(preview.content.cloneNode(true));
