@@ -17,6 +17,9 @@ run = "bash scripts/emulator.sh"
 [tasks.setup]
 run = "bash setup.sh"
 
+[tasks.release]
+run = "bash scripts/release.sh"
+
 [tasks.check]
 run = "./gradlew testDebugUnitTest assembleDebug"
 

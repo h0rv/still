@@ -1,0 +1,12 @@
+Categories:
+  - Launcher
+License: GPL-3.0-only
+WebSite: https://horv.co/still/
+SourceCode: https://github.com/h0rv/still
+IssueTracker: https://github.com/h0rv/still/issues
+Name: Still
+Summary: A quiet home screen for Android
+Description: |-
+  Choose the apps you want on your home screen. Change the type, colors and wallpaper, or keep the default black background.
+
+  Optional sources show weather, transit and scores. Playback controls and notification dots require notification access.

@@ -3,9 +3,6 @@ on:
   push:
     branches: [main]
     paths: ['site/**', '.github/workflows/pages.yml']
-  workflow_run:
-    workflows: [Android]
-    types: [completed]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +13,6 @@ jobs:
     concurrency:
       group: pages
       cancel-in-progress: false
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch != 'main')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -27,18 +23,30 @@ jobs:
           ref: main
           persist-credentials: false
       - uses: actions/configure-pages@v5
-      - name: Prefer F-Droid when listed, otherwise offer a signed release
+      - name: Serve the signed F-Droid index and matching release APK
+        id: repo
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          releases=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft == false and .prerelease == false)][0].assets[]?.name')
-          if curl -fsSL --max-time 10 https://f-droid.org/api/v1/packages/co.horv.still | jq -e '.packages | length > 0' >/dev/null; then
-            sed -i 's/hidden id="fdroid"/id="fdroid"/; /id="pending"/d' site/index.html
-          elif grep -Fxq Still.apk <<< "$releases"; then
-            sed -i 's/hidden id="download"/id="download"/; /id="pending"/d' site/index.html
+          set -euo pipefail
+          # A source push can precede the first published release.
+          if [[ $(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select(.draft == false and .prerelease == false)) | length') == 0 ]]; then
+            echo 'Waiting for the first release.'
+            exit 0
           fi
+          gh release download -p Still.apk -p Still.apk.sha256 -p fdroid.zip
+          sha256sum --check Still.apk.sha256
+          unzip -q fdroid.zip -d site/fdroid
+          repo=site/fdroid/repo
+          hash=$(sha256sum Still.apk | cut -d' ' -f1)
+          file=$(jq -er --arg hash "$hash" '.packages["co.horv.still"].versions[$hash].file.name' "$repo/index-v2.json")
+          [[ $file =~ ^/co\.horv\.still_[0-9]+\.apk$ ]]
+          mv Still.apk "$repo$file"
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
+        if: steps.repo.outputs.ready == 'true'
         with:
           path: site
       - uses: actions/deploy-pages@v4
+        if: steps.repo.outputs.ready == 'true'
         id: deploy

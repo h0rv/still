@@ -4,7 +4,9 @@ Still is a free Android launcher for the apps you use and the things you listen 
 
 ## Install
 
-Still targets Android 9 or newer. Until the first signed [release](https://github.com/h0rv/still/releases), build from source. Still is not listed on F-Droid yet.
+[Download the signed APK](https://github.com/h0rv/still/releases/latest/download/Still.apk) or [add the Still repository to F-Droid](https://fdroid.link/#https://horv.co/still/fdroid/repo?fingerprint=6C31F1274AE56C99B84D2030289E50F155448E495474513AC19664287CC3C980). In F-Droid, search for Still after the repository syncs.
+
+Both options install the same app on Android 9 or newer. Still hosts its own repository, separate from the official F-Droid catalog.
 
 Open Still like any other app. Tap Edit, then Choose apps. To make Still your launcher, open Android Settings and select Apps > Default apps > Home app. You can switch back there at any time.
 
@@ -59,17 +61,14 @@ Run `mise run site` and open http://127.0.0.1:4342/. Try your photo previews a w
 
 ## Publishing
 
-Enable GitHub Pages with GitHub Actions as the source. Pages serves only `site/`. The download button appears after the first stable release with a `Still.apk` asset.
+Increment `versionCode` and `versionName` in `app/build.gradle.kts`. Commit and push to `main`. On the signing Mac, run `mise run release --publish`. This requires `gh`, `jq`, `uv` and the Android SDK. Omit `--publish` to build and verify locally without uploading anything.
 
-Create a GitHub environment named `release` and restrict deployments to trusted version tags. Generate a signing key outside the repository and back it up securely. You need the same key for future updates.
+The script signs the APK and the F-Droid repository with separate keys. GitHub receives only the signed APK, its checksum and the public repository files. Pages serves the latest release at `https://horv.co/still/fdroid/repo`.
 
-```sh
-keytool -genkeypair -keystore "$HOME/still.p12" -storetype PKCS12 -alias still -keyalg RSA -keysize 4096 -validity 10000
-base64 < "$HOME/still.p12" | gh secret set ANDROID_KEYSTORE_BASE64 --env release
-gh secret set ANDROID_KEYSTORE_PASSWORD --env release
-```
+Verify the SHA-256 certificate fingerprints before trusting a new installation:
 
-Use the same password for the key and keystore. Increment `versionCode` for each update and set `versionName` in `app/build.gradle.kts`. Push a matching tag such as `v0.1` to build and publish the signed APK and checksum. F-Droid inclusion requires a separate submission and review.
+- APK: `D3E1D3AA07ECEC88A185FA5B1CA21FE0130027B7CAD93C4FAA0A638DD488F17E`
+- F-Droid repository: `6C31F1274AE56C99B84D2030289E50F155448E495474513AC19664287CC3C980`
 
 ## License
 

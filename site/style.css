@@ -31,10 +31,12 @@ figure {width:30%;container-type:inline-size;margin:0}
 figcaption {gap:12px;margin-top:22px;font-size:20px;letter-spacing:-.04em;font-weight:bold}
 section {display:grid;grid-template-columns:30% minmax(0,1fr);gap:5%;border-top:1px solid #19281d55;margin:36px 0 18px;padding-top:26px}
 h2 {margin:0;font-size:30px;letter-spacing:-.05em}
-#install a:not([hidden]) {display:inline-block;font-weight:bold}
+#install a {display:inline-block;font-weight:bold}
+#install > div > a {margin:0 6px 6px 0}
+#install p a {text-decoration:underline;text-underline-offset:3px}
 section p {font-size:17px;max-width:none;line-height:1.5;margin:0}
 #install p:last-child {margin-top:8px}
-#pending {font-weight:bold}
+@media(max-width:450px){#install > div > a{font-size:14px;padding:12px 13px;margin-right:2px}}
 button {background:none;color:inherit;cursor:pointer;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;font:12px Mono,monospace}
 #choose {margin-left:auto}
 .source-row:not([hidden]) {display:flex;gap:12px;align-items:center;margin:14px 0;flex-wrap:wrap}
