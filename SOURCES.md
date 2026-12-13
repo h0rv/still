@@ -39,10 +39,12 @@ After review, the website offers the new row to copy. The next app build include
 
 Use `{temp|round}` for whole numbers, `{arrival|time}` for an ISO clock time or Unix seconds, `{event|date}` for a month and day, and `{event|days}` for days from today. ISO timestamps keep the clock time supplied by the provider.
 
+For battery and screen time, open Sources > Device. Still never substitutes these readings into a URL or online template. For weather and sunrise times, search by city under Weather or Sun.
+
 Local rows need no server. Examples:
 
 ```json
-{"title":"Reading","value":"Dune · 42%"}
+{"title":"Library","value":"Closes at 6 pm"}
 ```
 
 ```json

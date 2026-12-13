@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Still is a free, open source Android launcher with text shortcuts and optional playback controls.">
-<title>Still · An Android launcher</title>
+<title>Still · A minimal Android launcher</title>
+<link rel="icon" href="still.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <div><h1>Still</h1><p>A quieter home screen for Android.</p></div>
-  <nav><a href="#install">Install ↓</a><a href="#sources">Sources ↓</a><a href="https://github.com/h0rv/still">GitHub ↗</a></nav>
+  <div><h1><img src="still.svg" width="62" height="62" alt="">Still</h1><p>A minimal Android launcher. Pin your favorite apps and swipe up for the rest.</p></div>
+  <nav><a href="#install">Install ↓</a><a href="#sources">Extras ↓</a><a href="https://github.com/h0rv/still">GitHub ↗</a></nav>
 </header>
 <main aria-label="Design previews">
   <figure><div class="phone amoled"></div><figcaption>AMOLED</figcaption></figure>
@@ -19,7 +20,8 @@
 </main>
 <template>
   <div class="time">8:42</div><div class="date">Tuesday, October 13</div>
-  <div class="apps">Weather<br>Podcasts<br>Audiobooks<br>Messages<br>Signal</div>
+  <div class="sample"></div>
+  <div class="apps">Podcasts<br>Audiobooks<br>Messages<br>Signal</div>
   <div class="player"><div><strong>Kitchen Confidential</strong><small>Anthony Bourdain</small></div><span class="play" aria-hidden="true"></span></div>
 </template>
 <aside hidden aria-live="polite"><span id="result"></span> <button id="reset">Reset</button></aside>
@@ -33,19 +35,31 @@
 </section>
 <script>
 const preview = document.querySelector('template');
-for (const phone of document.querySelectorAll('.phone')) phone.append(preview.content.cloneNode(true));
+const examples = [['Screen time today', '32 min'], ['Philadelphia', '61°F'], ['Times Sq · Uptown', '3 at 08:46']];
+document.querySelectorAll('.phone').forEach((phone, index) => {
+  phone.append(preview.content.cloneNode(true));
+  for (const label of examples[index]) {
+    const span = document.createElement('span');
+    span.textContent = label;
+    phone.querySelector('.sample').append(span);
+  }
+});
 </script>
 <section id="sources">
-  <h2>Sources</h2>
+  <h2>Home screen extras</h2>
   <div>
-    <p>Copy a source. In Still, hold the home screen and tap Sources → Paste JSON → Add.</p>
+    <p>Want to see the next train, a score or your screen time? Hold an empty spot on your home screen and tap <strong>Sources</strong>. Each one adds a single row.</p>
+    <details>
+      <summary>Copy a source from the catalog</summary>
+      <p>In Still, open Sources → Paste JSON → Add.</p>
     <div class="source-row" id="catalog" hidden>
       <select id="source" aria-label="Choose a source"></select>
       <button id="copy-source">Copy source</button>
     </div>
+    </details>
     <details>
       <summary>Make your own</summary>
-      <p>Describe what you want. Paste the prompt into your AI assistant, then copy its reply into Still.</p>
+      <p>Describe what you want. Copy the prompt into your AI assistant. Copy its reply, then tap Sources → Paste JSON in Still. Check the website address before adding it.</p>
       <div class="source-row">
         <input id="request" aria-label="What should Still show?" placeholder="Tomorrow’s high in Chicago" maxlength="300">
         <button id="copy-prompt">Copy prompt</button>

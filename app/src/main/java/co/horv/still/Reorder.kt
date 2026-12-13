@@ -59,13 +59,13 @@ fun HomeRows(config: Config, apps: Map<String, String>, scroll: ScrollState, edi
     }
     Column(Modifier.onPlaced { top = it.positionInParent().y }) {
         rows.forEachIndexed { i, id -> key(id, i) {
-            val label = config.sources[id]?.title ?: config.names[id] ?: apps[id] ?: id.substringBefore('/')
+            val label = config.label(config.sources[id]?.title ?: config.names[id] ?: apps[id] ?: id.substringBefore('/'))
             val shift by animateFloatAsState(when {
                 from < 0 -> 0f
                 i > from && i <= to -> -step
                 i < from && i >= to -> step
                 else -> 0f
-            }, label = "Row position")
+            }, animationSpec = androidx.compose.animation.core.tween(config.motion.millis), label = "Row position")
             val dragging = i == from
             val surface = MaterialTheme.colorScheme
             Row(Modifier.fillMaxWidth().height(height).zIndex(if (dragging) 1f else 0f)

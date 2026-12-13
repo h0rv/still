@@ -17,10 +17,15 @@ private val unsafeText = Regex("[\\p{Cc}\\p{Cf}]")
 data class Source(val title: String, val values: List<String>, val url: String? = null,
                   val link: String? = null, val minutes: Int = 15, val date: String? = null,
                   val zone: String? = null) {
+    // Reserved values are whole local sources, never fields in a template.
+    val device = DeviceStat.entries.firstOrNull { values.singleOrNull() == it.marker }
+
     init {
         require(title.isNotBlank() && title.length <= 48 && !unsafeText.containsMatchIn(title))
         require(minutes in 1..1440 && values.size in 1..5)
-        values.forEach {
+        if (device != null) {
+            require(title == device.title && url == null && link == null && date == null && zone == null)
+        } else values.forEach {
             require(it.isNotBlank() && it.length <= 256 && !unsafeText.containsMatchIn(it))
             val literal = token.replace(it, "")
             require('{' !in literal && '}' !in literal)
@@ -33,7 +38,7 @@ data class Source(val title: String, val values: List<String>, val url: String? 
         }
         date?.let { LocalDate.parse(it) }
         zone?.let { ZoneId.of(it) }
-        if (url == null) require(render() != null)
+        if (url == null && device == null) require(render() != null)
     }
 
     fun json() = JSONObject().apply {
@@ -43,6 +48,7 @@ data class Source(val title: String, val values: List<String>, val url: String? 
     }
 
     fun render(body: String? = null, today: LocalDate = LocalDate.now()): String? {
+        if (device != null) return null
         val root = if (body == null) JSONObject().put("date", date) else JSONTokener(boundedJson(body)).nextValue()
         for (pattern in values) {
             var missing = false

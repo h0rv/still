@@ -195,6 +195,17 @@
       "minutes": 5
     },
     {
+      "title": "Union",
+      "url": "https://sprts.horv.co/api/v1/mls/phi",
+      "value": [
+        "{live.opponent_abbrev} · {live.result}",
+        "{last.0.opponent_abbrev} · {last.0.result}",
+        "{next.0.opponent_abbrev} · {next.0.status}"
+      ],
+      "link": "https://sprts.horv.co/mls/phi?format=html",
+      "minutes": 5
+    },
+    {
       "title": "Yankees",
       "url": "https://sprts.horv.co/api/v1/mlb/nyy",
       "value": [

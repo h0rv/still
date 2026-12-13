@@ -1,6 +1,6 @@
 # Still
 
-Still is a free Android launcher for the apps you use and the things you listen to.
+Still is a free Android launcher. It replaces your home screen with a list of apps you choose.
 
 ## Install
 
@@ -8,21 +8,25 @@ Still is a free Android launcher for the apps you use and the things you listen 
 
 Both options install the same app on Android 9 or newer. Still hosts its own repository, separate from the official F-Droid catalog.
 
-Open Still like any other app. Tap Edit, then Choose apps. To make Still your launcher, open Android Settings and select Apps > Default apps > Home app. You can switch back there at any time.
+Open Still and tap Choose apps. On Android 10 or newer, Android asks once whether to make Still your default home app. You can skip this and use Set as default in Edit Still later. To switch back, open Android Settings > Apps > Default apps > Home app.
 
 ## Using Still
 
-Swipe up to search. Press Search to open the first result. Pull down from the top of the list to return home.
+Swipe up to search. Press Search to open the first result. Pull down from the top of the list to return home. Under Preferences, you can turn on automatic launch when exactly one result remains. Motion controls the speed of the drawer transition.
 
 Hold empty space to edit. Drag a row by its handle to move it. Tap the row to show or hide it. Under Shortcuts, choose what opens when you swipe left or right.
 
-Tap the clock for alarms, the date for the calendar or a media title to return to its app.
+Tap the clock for alarms, the date for the calendar or a media title to return to its app. The player shows the controls your audio app supports. The progress bar cannot change your position. Turn on Cover art and drag Player above your apps for a larger display.
 
 Hold an app or tap Edit beside it in Choose apps. The controls open below the app. Tap Rename and save the new name, or clear the field to restore the original. The search and notification toggles take effect immediately. Hiding an app from search does not remove pins or protect access to the app.
 
-Hold the home screen and tap Sources. Pick a source or paste JSON from the [catalog](https://horv.co/still/#sources). You can also enter a date, reading progress or text locally. [Contribute a source](SOURCES.md).
+Hold the home screen and tap Sources. Each source adds one row. Pick a source or paste JSON from the [catalog](https://horv.co/still/#sources). [Contribute a source](SOURCES.md).
 
-Still only uses the internet for online sources you enable. The provider sees your IP address and the requested URL. Online rows refresh while the home screen is open. Hidden rows do not refresh. Weather and sun times come from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Search for a city under Weather or Sun. Only the city name goes to Open-Meteo for search. Still does not request GPS access.
+- Under Sports, Add Philly teams adds the Eagles, Phillies, Flyers, Sixers and Union. Hide offseason teams skips scores when there is no game within 14 days of today.
+- Under Device, add battery level or estimated screen time since local midnight or Monday. Screen time needs Usage access. Still counts screen and lock events locally. Android may keep only part of the week. Still marks incomplete estimates as partial.
+
+Still uses the internet for city searches and online sources you enable. The provider sees your IP address and the requested URL. Online rows refresh while the home screen is open. Hidden rows do not refresh. Weather and sun times come from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Backups contain app identifiers, custom names and source settings, including URLs. They exclude photos, notification data, cached responses and permission grants. Imported online sources start hidden.
 
@@ -38,7 +42,7 @@ Run `mise run site` for the website. To try the actual app, run `mise trust`, `m
 
 Run `mise run screenshots` on your Mac. Leave the Still emulator alone during the tour. The script installs a separate test build, visits each launcher page and opens `build/screenshots/index.html`. Click any screenshot to see it at full size. Use `OPEN=0 mise run screenshots` to skip opening the browser. Set `LIVE_SOURCES=true` to check three live providers. The default tour makes no requests to providers.
 
-The tour uses the English Android 36 Still emulator. It checks for expected text and a rendered wallpaper. Review the gallery yourself for clipped text, spacing and contrast. The tour does not grant notification or accessibility access. It skips live media controls, notification dots and Android system pickers. The script removes both test APKs when it finishes and leaves your regular Still settings alone.
+The tour uses the English Android 36 Still emulator. It checks for expected text and a rendered wallpaper. Review the gallery yourself for clipped text, spacing and contrast. The tour exercises playback with a local test session. It does not grant notification or accessibility access. It skips notification dots and Android system pickers. The script removes both test APKs when it finishes and leaves your regular Still settings alone.
 
 ## Build
 

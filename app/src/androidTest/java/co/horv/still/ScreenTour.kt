@@ -1,5 +1,11 @@
 package co.horv.still
 
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.IntentFilter
@@ -58,6 +64,32 @@ class ScreenTour {
         instrumentation.waitForIdleSync()
     }
 
+    private fun playerTour(settings: Config) {
+        val screen = launch(settings) as MainActivity
+        try {
+            PlaybackFixture(context).use { fixture ->
+                instrumentation.runOnMainSync {
+                    screen.setContent {
+                        StillTheme(settings, false) {
+                            Surface(Modifier.fillMaxSize()) {
+                                Column(Modifier.safeDrawingPadding().padding(28.dp), verticalArrangement = Arrangement.Center) {
+                                    PlayerRow(fixture.track, Color.White, {}, true)
+                                }
+                            }
+                        }
+                    }
+                }
+                capture("03-player", "Afterglow")
+                device.findObject(By.desc("Pause")).click()
+                check(device.wait(Until.hasObject(By.desc("Play")), 3000))
+                device.findObject(By.desc("Next")).click()
+                capture("03-player-next", "Golden Hour")
+                device.findObject(By.desc("Previous")).click()
+                find("Afterglow")
+            }
+        } finally { finish(screen) }
+    }
+
     @Test fun tour() {
         output.mkdirs()
         val packages = listOf("calendar", "camera2", "deskclock", "messaging", "dialer")
@@ -81,11 +113,12 @@ class ScreenTour {
             find("Messages")
         })
         finish(launch(settings.copy(colors = paper)).also { capture("03-paper", "Messages") })
-        val local = settings.addSource(Source("Reading", listOf("Page 42")))
-        finish(launch(local).also { capture("03-source-row", "Page 42") })
+        playerTour(settings)
+        val local = settings.copy(lowercase = true).addSource(DeviceStat.BATTERY.source()).addSource(DeviceStat.TODAY.source())
+        finish(launch(local).also { capture("03-source-row", "battery") })
         if (InstrumentationRegistry.getArguments().getString("live") == "true") {
             val feeds = catalog(context.assets.open("catalog.json").bufferedReader().use { it.readText() })
-            val live = listOf("Philadelphia", "Phillies", "Times Sq · Uptown").fold(settings) { config, title ->
+            val live = listOf("Philadelphia", "Eagles", "Times Sq · Uptown").fold(settings.copy(hideOffseason = false)) { config, title ->
                 config.addSource(feeds.values.flatten().single { it.title == title })
             }
             val activity = launch(live)
@@ -93,7 +126,7 @@ class ScreenTour {
                 val cache = context.getSharedPreferences("source-cache", Context.MODE_PRIVATE)
                 val until = SystemClock.elapsedRealtime() + 12000
                 while (live.sources.keys.any { !cache.contains(it) } && SystemClock.elapsedRealtime() < until) SystemClock.sleep(200)
-                capture("03-sources-live", "Phillies")
+                capture("03-sources-live", "Eagles")
                 check(live.sources.all { cache.contains(it.key) }) { "Failed feeds: ${live.sources.filterKeys { !cache.contains(it) }.values.map { it.title }}" }
             } finally { finish(activity) }
         }
@@ -112,11 +145,18 @@ class ScreenTour {
             capture("05-unmatched", "No matching apps")
             find("Edit").click()
             find("Sources").click()
-            capture("06-sources", "Philadelphia")
+            capture("06-sources", "City")
+            if (InstrumentationRegistry.getArguments().getString("live") == "true") {
+                device.findObject(By.clazz("android.widget.EditText")).text = "Pittsburgh"
+                find("Search").click()
+                capture("06-city", "Pennsylvania, United States")
+            }
             find("Transit").click()
             capture("06-transit", "Times Sq · Uptown")
-            find("Reading").click()
-            capture("06-reading", "Book")
+            find("Device").click()
+            capture("06-device", "Battery")
+            find("Sports").click()
+            capture("06-sports", "Add Philly teams")
             find("Date").click()
             capture("06-date", "Countdown")
             find("Done").click()
@@ -150,8 +190,12 @@ class ScreenTour {
             find("Done").click()
             find("Choose apps")
             device.swipe(width / 2, height * 4 / 5, width / 2, height / 4, 55)
-            capture("11-appearance", "Forest")
+            capture("11-preferences", "Quick")
+            find("Gentle").click()
             device.swipe(width / 2, height * 4 / 5, width / 2, height / 4, 55)
+            capture("11-appearance", "Forest")
+            find("Backup").click()
+            find("Permissions").click()
             capture("12-access", "Accessibility")
             // Return a private fixture instead of navigating Android's document picker.
             val file = File(context.cacheDir, "settings.json").apply { writeText(settings.encode()) }

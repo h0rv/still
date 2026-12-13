@@ -22,16 +22,33 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun AppList(apps: Map<String, String>, config: Config, page: Page, update: (Config) -> Unit,
-            open: (String) -> Unit, editing: String?, edit: (String?) -> Unit, dismiss: () -> Unit) {
+            open: (String) -> Unit, editing: String?, edit: (String?) -> Unit, dismiss: () -> Unit, active: Boolean) {
     var query by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     val results = remember(apps, config, page, query) { config.matches(apps, query, page == Page.Pins) }
+    var pending by remember { mutableStateOf<String?>(null) }
     fun select(id: String) {
+        pending = null
         if (page == Page.Pins) update(config.copy(order = config.order.toggleApp(id), hidden = config.hidden - id))
         else if (editing == id) edit(null)
         else open(id)
     }
-    TextField(query, { query = it; if (editing != null) edit(null) }, Modifier.fillMaxWidth().focusRequester(focus),
+    // Only typing can start a launch. Returning from another app or uninstalling a
+    // second match must not launch the remaining result.
+    LaunchedEffect(query, pending, active, editing, results) {
+        val target = pending ?: return@LaunchedEffect
+        if (active && editing == null && target == config.autoTarget(query, results)) {
+            kotlinx.coroutines.delay(300)
+            if (pending == target) select(target)
+        }
+        pending = null
+    }
+    TextField(query, { input ->
+        query = input
+        if (editing != null) edit(null)
+        pending = if (active && page == Page.Apps && config.autoLaunch)
+            config.autoTarget(input, config.matches(apps, input, false)) else null
+    }, Modifier.fillMaxWidth().focusRequester(focus),
         colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent),
         placeholder = { Text("Search apps") }, singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -52,13 +69,13 @@ fun AppList(apps: Map<String, String>, config: Config, page: Page, update: (Conf
             Column {
                 if (page == Page.Pins) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        ToggleRow(config.names[id] ?: label, id in config.order, Modifier.weight(1f), { edit(id) }) { select(id) }
+                        ToggleRow(config.label(config.names[id] ?: label), id in config.order, Modifier.weight(1f), { edit(id) }) { select(id) }
                         if (!expanded) TextButton({ edit(id) }) { Text("Edit") }
                     }
                 } else Row(Modifier.fillMaxWidth().combinedClickable(onClick = { select(id) },
                     onLongClickLabel = "Edit app", onLongClick = { edit(id) })
                     .heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(config.names[id] ?: label, Modifier.weight(1f).padding(horizontal = 8.dp),
+                    Text(config.label(config.names[id] ?: label), Modifier.weight(1f).padding(horizontal = 8.dp),
                         style = if (page == Page.Apps) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge)
                 }
                 if (expanded) AppOptions(id, label, config, { edit(null) }, update, page != Page.Pins)
@@ -97,9 +114,14 @@ fun AppOptions(id: String, label: String, config: Config, close: () -> Unit, upd
             update(config.copy(excluded = config.excluded.set(it), names = if (hideRow) names else config.names))
             if (hideRow) close()
         }
-        Option("Notification dot", id in config.dots) { update(config.copy(dots = config.dots.set(it))) }
-        if (id in config.dots && !androidx.compose.ui.platform.LocalContext.current.hasMediaAccess()) {
-            Text("Dots need notification access.", style = MaterialTheme.typography.bodySmall)
+        Option("Notification dot", id in config.dots) { enabled ->
+            update(config.copy(dots = config.dots.set(enabled), dotsEnabled = config.dotsEnabled || (enabled && config.dots.isEmpty())))
+        }
+        if (id in config.dots) {
+            when {
+                !config.dotsEnabled -> Text("Dots are off in Edit Still.", style = MaterialTheme.typography.bodySmall)
+                !androidx.compose.ui.platform.LocalContext.current.hasMediaAccess() -> Text("Dots need notification access.", style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

@@ -2,6 +2,9 @@ package co.horv.still
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,7 +29,10 @@ fun catalog(text: String): Map<String, List<Source>> {
 @Composable
 fun Sources(config: Config, update: (Config) -> Unit, initial: String?) {
     val context = LocalContext.current
-    val catalog = remember { catalog(context.assets.open("catalog.json").bufferedReader().use { it.readText() }) }
+    val catalog = remember {
+        mapOf("Device" to DeviceStat.entries.map { it.source() }) +
+            catalog(context.assets.open("catalog.json").bufferedReader().use { it.readText() })
+    }
     val scroll = rememberScrollState()
     var category by remember { mutableStateOf("Weather") }
     var selected by remember { mutableStateOf(initial) }
@@ -51,7 +57,7 @@ fun Sources(config: Config, update: (Config) -> Unit, initial: String?) {
             if (error) Text("Copy a Still source, then paste again.", style = MaterialTheme.typography.bodyMedium)
             pasted?.let { source ->
                 Text(source.title, style = MaterialTheme.typography.titleMedium)
-                Text(source.url ?: source.render().orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                Text(source.description(), style = MaterialTheme.typography.bodyMedium)
                 source.link?.let { Text("Opens $it", style = MaterialTheme.typography.bodySmall) }
                 if (source.url != null) Text("Every ${source.minutes} min on the home screen", style = MaterialTheme.typography.bodySmall)
                 Row {
@@ -65,9 +71,10 @@ fun Sources(config: Config, update: (Config) -> Unit, initial: String?) {
             val expanded = selected == id
             Text(source.title, Modifier.fillMaxWidth().clickable { selected = if (expanded) null else id }.padding(vertical = 12.dp))
             if (expanded || id in config.hidden) {
-                Text(source.url ?: source.render().orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                Text(source.description(), style = MaterialTheme.typography.bodyMedium)
                 source.link?.let { Text("Opens $it", style = MaterialTheme.typography.bodySmall) }
-                if (source.url == null && expanded) LocalEntry(source) { replacement ->
+                if (expanded && source.device != null && source.device != DeviceStat.BATTERY) UsageAccess()
+                if (source.url == null && source.device == null && expanded) LocalEntry(source) { replacement ->
                     update(config.copy(sources = config.sources + (id to replacement)))
                     selected = null
                 }
@@ -77,7 +84,7 @@ fun Sources(config: Config, update: (Config) -> Unit, initial: String?) {
                         Text(if (hidden) "Show" else "Hide")
                     }
                     TextButton({
-                        context.getSharedPreferences("source-cache", Context.MODE_PRIVATE).edit().remove(id).remove("$id.time").apply()
+                        context.getSharedPreferences("source-cache", Context.MODE_PRIVATE).edit().remove(id).remove("$id.time").remove("$id.source").apply()
                         update(config.removeSource(id)); selected = null
                     }) { Text("Remove") }
                 }
@@ -85,25 +92,69 @@ fun Sources(config: Config, update: (Config) -> Unit, initial: String?) {
         } }
         if (canAdd) {
             SectionTitle("Add a source")
-            Choices(catalog.keys + listOf("Date", "Reading", "Text"), category) { category = it }
+            Choices(catalog.keys + listOf("Date", "Text"), category) { category = it }
             key(category) {
                 val items = catalog[category]
-                if (items == null) LocalEntry(null, category, ::add)
-                else items.forEach { source ->
-                    val added = source in config.sources.values
-                    Row(Modifier.fillMaxWidth().clickable(enabled = !added) { add(source) }.heightIn(min = 64.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(source.title)
-                            Text(source.url!!.toHttpUrl().host, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text(if (added) "Added" else "Add", color = MaterialTheme.colorScheme.primary)
-                    }
+                when {
+                    items == null -> LocalEntry(null, category, ::add)
+                    category == "Weather" || category == "Sun" -> CitySearch(items, category == "Sun", config, ::add)
+                    category == "Sports" -> SportsCatalog(items, config, ::add, update)
+                    category == "Transit" -> TransitCatalog(items, config, ::add)
+                    else -> items.forEach { CatalogRow(it, config, ::add) }
                 }
+                if (category == "Device" && config.sources[selected]?.device !in listOf(DeviceStat.TODAY, DeviceStat.WEEK)) UsageAccess()
             }
         }
     }
+}
+
+@Composable
+internal fun CatalogRow(source: Source, config: Config, add: (Source) -> Unit,
+                        detail: String = source.device?.description ?: source.url!!.toHttpUrl().host,
+                        title: String = source.title) {
+    val added = source in config.sources.values
+    Row(Modifier.fillMaxWidth().clickable(enabled = !added) { add(source) }.heightIn(min = 60.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(if (added) "Added" else "Add", color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun TransitCatalog(items: List<Source>, config: Config, add: (Source) -> Unit) {
+    val groups = remember(items) {
+        items.groupBy {
+            when (it.url!!.toHttpUrl().host) {
+                "api.subwaynow.app" -> "New York"
+                "api.septa.org" -> "Philadelphia"
+                "api-v3.mbta.com" -> "Boston"
+                "api.tfl.gov.uk" -> "London"
+                else -> "Other"
+            }
+        }
+    }
+    var city by remember { mutableStateOf("All") }
+    Text("Transit examples", style = MaterialTheme.typography.titleMedium)
+    Choices(listOf("All") + groups.keys, city) { city = it }
+    (groups[city] ?: items).forEach { CatalogRow(it, config, add) }
+}
+
+private fun Source.description() = device?.description ?: url ?: render().orEmpty()
+
+@Composable
+private fun UsageAccess() {
+    val context = LocalContext.current
+    Text("Screen time estimates how long the screen was on and unlocked. Android may keep only part of the history. " +
+        "Usage access lets Still see app activity. Still uses only screen and lock events, which stay on this device.",
+        style = MaterialTheme.typography.bodyMedium)
+    TextButton({
+        runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }.onFailure {
+            Toast.makeText(context, "Open Usage access in Android Settings", Toast.LENGTH_LONG).show()
+        }
+    }) { Text("Usage access settings") }
 }
 
 @Composable
@@ -117,9 +168,9 @@ private fun LocalEntry(source: Source?, kind: String = if (source?.date != null)
         else Source(title.trim(), listOf(value.trim()), link = source?.link)
     }.getOrNull()
     OutlinedTextField(title, { title = it.take(48) }, Modifier.fillMaxWidth(), singleLine = true,
-        label = { Text(if (kind == "Reading") "Book" else "Title") })
+        label = { Text("Title") })
     OutlinedTextField(value, { value = it.take(128) }, Modifier.fillMaxWidth(), singleLine = true,
-        label = { Text(when (kind) { "Date" -> "YYYY-MM-DD"; "Reading" -> "Page or progress"; else -> "Text" }) })
+        label = { Text(if (date) "YYYY-MM-DD" else "Text") })
     if (date) Choices(listOf("Date", "Countdown"), mode) { mode = it }
     TextButton({ draft?.let(save) }, enabled = draft != null) { Text(if (source == null) "Add" else "Save") }
 }

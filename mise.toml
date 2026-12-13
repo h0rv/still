@@ -25,5 +25,5 @@ run = "./gradlew testDebugUnitTest assembleDebug"
 
 [tasks.run]
 run = """
-./gradlew installDebug && adb shell am start -n co.horv.still/.MainActivity
+./gradlew installDebug && adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n co.horv.still/.MainActivity
 """

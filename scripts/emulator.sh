@@ -38,7 +38,7 @@ for ((i=0;i<180;i++)); do
     ./gradlew assembleDebug
     adb -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk
     adb -s "$serial" shell input keyevent KEYCODE_WAKEUP
-    adb -s "$serial" shell am start -W -n co.horv.still/.MainActivity
+    adb -s "$serial" shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n co.horv.still/.MainActivity
     # adb focuses the Android activity, not the existing macOS window.
     window_pid=$(pgrep -f 'qemu-system-.* -avd Still -port 5580( |$)' | head -1 || true)
     if [[ -n "$window_pid" ]] && osascript -l JavaScript -e "

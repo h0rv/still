@@ -11,6 +11,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -19,45 +22,63 @@ import java.time.LocalDate
 private data class Reading(val text: String, val stale: Boolean = false)
 
 @Composable
-fun SourceRow(id: String, source: Source, color: Color, active: Boolean, open: (String) -> Unit, edit: () -> Unit) {
-    val cache = LocalContext.current.getSharedPreferences("source-cache", Context.MODE_PRIVATE)
-    var manual by remember(id) { mutableIntStateOf(0) }
-    val reading by produceState(Reading("…"), source, active, manual) {
-        if (!active) return@produceState
-        if (source.url == null) {
+fun SourceRow(id: String, source: Source, color: Color, active: Boolean, label: String, hideOffseason: Boolean, open: (String) -> Unit, edit: () -> Unit) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var manual by remember(id, source, active) { mutableIntStateOf(0) }
+    var reading by remember(id, source) { mutableStateOf(Reading("…")) }
+    LaunchedEffect(id, source, active, manual, lifecycle, hideOffseason) {
+        if (!active) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (source.url == null) {
+                while (true) {
+                    val text = if (source.device != null) withContext(Dispatchers.IO) {
+                        context.deviceReading(source.device)
+                    } else source.render(today = LocalDate.now()).orEmpty()
+                    reading = Reading(text)
+                    delay(60_000L - System.currentTimeMillis() % 60_000L)
+                }
+            }
+            val cache = context.getSharedPreferences("source-cache", Context.MODE_PRIVATE)
+            fun interval(text: String?) = if (source.isTeam && text == "") 6 * 3_600_000L else source.minutes * 60_000L
+            val cacheKey = source.json().toString() + if (source.isTeam) ":schedule:$hideOffseason" else ""
+            var last = cache.getString(id, null).takeIf { cache.getString("$id.source", null) == cacheKey }
+            val age = System.currentTimeMillis() - cache.getLong("$id.time", 0)
+            if (last != null) {
+                val ttl = interval(last)
+                reading = Reading(last, age !in 0 until ttl)
+                if (manual == 0 && age in 0 until ttl) delay(ttl - age)
+            }
             while (true) {
-                value = Reading(source.render(today = LocalDate.now()).orEmpty())
-                delay(60_000)
+                val response = source.fetch(hideOffseason)
+                val fresh = response.text
+                if (fresh != null) {
+                    last = fresh
+                    cache.edit().putString(id, fresh).putLong("$id.time", System.currentTimeMillis())
+                        .putString("$id.source", cacheKey).apply()
+                }
+                reading = when {
+                    fresh != null -> Reading(fresh)
+                    !last.isNullOrEmpty() -> Reading(last, stale = true)
+                    else -> Reading("${response.error} · Retry", stale = true)
+                }
+                delay(if (fresh == null) 60_000L else interval(fresh))
             }
-        }
-        val interval = source.minutes * 60_000L
-        var last = cache.getString(id, null)
-        val age = System.currentTimeMillis() - cache.getLong("$id.time", 0)
-        if (last != null) {
-            value = Reading(last, age !in 0 until interval)
-            if (manual == 0 && age in 0 until interval) delay(interval - age)
-        }
-        while (true) {
-            val fresh = withContext(Dispatchers.IO) { runCatching { source.fetch() }.getOrNull() }
-            if (fresh != null) {
-                last = fresh
-                cache.edit().putString(id, fresh).putLong("$id.time", System.currentTimeMillis()).apply()
-            }
-            value = Reading(last ?: "Unavailable", fresh == null && last != null)
-            delay(interval)
         }
     }
+    if (source.isTeam && (reading.text.isEmpty() || reading.text == "…")) return
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val valueWidth = maxWidth * .57f
         Row(Modifier.fillMaxWidth().pressBounds().combinedClickable(onLongClick = edit,
         onClick = { when {
+            source.url != null && reading.stale -> { manual++; reading = Reading("Refreshing…") }
             source.link != null -> open(source.link)
             source.url != null -> manual++
             else -> edit()
         } }).padding(start = 10.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(source.title, Modifier.weight(1f), color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(if (reading.stale) "${reading.text} · stale" else reading.text, Modifier.widthIn(max = valueWidth),
+            Text(label, Modifier.weight(1f), color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(if (reading.stale && !reading.text.endsWith("Retry")) "${reading.text} · stale" else reading.text, Modifier.widthIn(max = valueWidth),
                 color = color, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.End,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
         }

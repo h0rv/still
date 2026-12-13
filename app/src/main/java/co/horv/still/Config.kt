@@ -8,6 +8,8 @@ val forest = paper.mapValues { if (it.key == "Background") "10271E" else "F7F5E9
 val amoled = paper.mapValues { if (it.key == "Background") "000000" else "FFFFFF" }
 val palettes = mapOf("AMOLED" to amoled, "Paper" to paper, "Forest" to forest)
 
+enum class Motion(val millis: Int) { Off(0), Quick(145), Gentle(230) }
+
 data class Config(
     val order: List<String> = defaults,
     val hidden: Set<String> = emptySet(),
@@ -18,8 +20,19 @@ data class Config(
     val dots: Set<String> = emptySet(),
     val left: String = "",
     val right: String = "",
-    val sources: Map<String, Source> = emptyMap()
+    val sources: Map<String, Source> = emptyMap(),
+    val motion: Motion = Motion.Quick,
+    val dotsEnabled: Boolean = dots.isNotEmpty(),
+    val lowercase: Boolean = false,
+    val autoLaunch: Boolean = false,
+    val coverArt: Boolean = false,
+    val hideOffseason: Boolean = true
 ) {
+    fun label(name: String) = if (lowercase) name.lowercase() else name
+
+    fun autoTarget(query: String, matches: List<String>): String? =
+        if (autoLaunch && query.isNotBlank()) matches.singleOrNull() else null
+
     fun encode(): String = JSONObject().apply {
         put("version", 1)
         put("order", JSONArray(order))
@@ -29,6 +42,12 @@ data class Config(
         put("names", JSONObject(names))
         put("excluded", JSONArray(excluded))
         put("dots", JSONArray(dots))
+        put("dotsEnabled", dotsEnabled)
+        put("motion", motion.name)
+        put("lowercase", lowercase)
+        put("autoLaunch", autoLaunch)
+        put("coverArt", coverArt)
+        put("hideOffseason", hideOffseason)
         put("left", left)
         put("right", right)
         put("sources", JSONObject(sources.mapValues { it.value.json() }))
@@ -57,8 +76,16 @@ data class Config(
                 require(id.matches(Regex("source:[a-f0-9-]{36}")))
                 Source.parse(entries.getJSONObject(id))
             }
-            val config = Config(list("order"), list("hidden").toSet(), map("colors"), json.getString("font"),
-                map("names"), list("excluded").toSet(), list("dots").toSet(), json.getString("left"), json.getString("right"), feeds)
+            val dots = list("dots").toSet()
+            val config = Config(
+                order = list("order"), hidden = list("hidden").toSet(), colors = map("colors"),
+                font = json.getString("font"), names = map("names"), excluded = list("excluded").toSet(),
+                dots = dots, left = json.getString("left"), right = json.getString("right"), sources = feeds,
+                motion = Motion.valueOf(json.optString("motion", Motion.Quick.name)),
+                dotsEnabled = json.optBoolean("dotsEnabled", dots.isNotEmpty()),
+                lowercase = json.optBoolean("lowercase"), autoLaunch = json.optBoolean("autoLaunch"),
+                coverArt = json.optBoolean("coverArt"), hideOffseason = json.optBoolean("hideOffseason", true)
+            )
             val component = Regex("[a-zA-Z0-9_.]+/[^/|\\s]+")
             with(config) {
                 require(order.containsAll(defaults) && order.distinct() == order && order.size <= 512)
