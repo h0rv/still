@@ -10,7 +10,7 @@
 <body>
 <header>
   <div><h1>Still</h1><p>A quieter home screen for Android.</p></div>
-  <nav><a href="#install">Install ↓</a><a href="https://github.com/h0rv/still">GitHub ↗</a></nav>
+  <nav><a href="#install">Install ↓</a><a href="#sources">Sources ↓</a><a href="https://github.com/h0rv/still">GitHub ↗</a></nav>
 </header>
 <main aria-label="Design previews">
   <figure><div class="phone amoled"></div><figcaption>AMOLED</figcaption></figure>
@@ -36,5 +36,26 @@
 const preview = document.querySelector('template');
 for (const phone of document.querySelectorAll('.phone')) phone.append(preview.content.cloneNode(true));
 </script>
+<section id="sources">
+  <h2>Sources</h2>
+  <div>
+    <p>Copy a source. In Still, hold the home screen and tap Sources → Paste JSON → Add.</p>
+    <div class="source-row" id="catalog" hidden>
+      <select id="source" aria-label="Choose a source"></select>
+      <button id="copy-source">Copy source</button>
+    </div>
+    <details>
+      <summary>Make your own</summary>
+      <p>Describe what you want. Paste the prompt into your AI assistant, then copy its reply into Still.</p>
+      <div class="source-row">
+        <input id="request" aria-label="What should Still show?" placeholder="Tomorrow’s high in Chicago" maxlength="300">
+        <button id="copy-prompt">Copy prompt</button>
+      </div>
+    </details>
+    <textarea hidden id="manual" aria-label="Select and copy this text" readonly></textarea>
+    <a href="https://github.com/h0rv/still/blob/main/SOURCES.md">Contribute a source ↗</a>
+  </div>
+</section>
 <script src="preview.js"></script>
+<script src="sources.js"></script>
 </body></html>

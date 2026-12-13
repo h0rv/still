@@ -55,7 +55,8 @@ fun Backup(config: Config, restore: (Config) -> Unit) {
     }
     pending?.let { settings ->
         AlertDialog(onDismissRequest = { pending = null }, title = { Text("Replace settings?") },
-            text = { Text("Importing replaces your settings and clears your wallpaper.") },
+            text = { Text("Importing replaces your settings and clears your wallpaper." +
+                if (settings.sources.values.any { it.url != null }) " Review online sources before enabling them." else "") },
             confirmButton = { TextButton({ restore(settings); pending = null }) { Text("Replace") } },
             dismissButton = { TextButton({ pending = null }) { Text("Cancel") } })
     }

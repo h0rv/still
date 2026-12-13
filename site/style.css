@@ -29,17 +29,24 @@ figure {width:30%;container-type:inline-size;margin:0}
 .play {background:var(--accent);border-radius:50%;width:13cqw;height:13cqw;display:grid;place-items:center}
 .play:after {content:'';margin-left:1cqw;border-left:4.4cqw solid var(--bg);border-block:2.8cqw solid transparent}
 figcaption {gap:12px;margin-top:22px;font-size:20px;letter-spacing:-.04em;font-weight:bold}
-#install {display:grid;grid-template-columns:30% 1fr;gap:5%;border-top:1px solid #19281d55;margin:36px 0 18px;padding-top:26px}
+section {display:grid;grid-template-columns:30% minmax(0,1fr);gap:5%;border-top:1px solid #19281d55;margin:36px 0 18px;padding-top:26px}
 h2 {margin:0;font-size:30px;letter-spacing:-.05em}
 #install a:not([hidden]) {display:inline-block;font-weight:bold}
-#install p {font-size:17px;max-width:none;line-height:1.5;margin:0}
+section p {font-size:17px;max-width:none;line-height:1.5;margin:0}
 #install p:last-child {margin-top:8px}
 #pending {font-weight:bold}
 button {background:none;color:inherit;cursor:pointer;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;font:12px Mono,monospace}
 #choose {margin-left:auto}
+.source-row:not([hidden]) {display:flex;gap:12px;align-items:center;margin:14px 0;flex-wrap:wrap}
+.source-row input,.source-row select,#manual {flex:1;min-width:0;max-width:100%;font:16px Instrument;color:inherit;background:#ffffff55;border:1px solid #19281d55;border-radius:8px;padding:11px}
+.source-row button {font:bold 15px Instrument;text-decoration:none;background:#155637;color:#f7f5e9;border-radius:24px;padding:12px 16px}
+#manual {width:100%;height:10em}
+summary {cursor:pointer;margin:18px 0 10px;font-weight:bold}
+#sources a {display:inline-block;font:12px Mono;margin:12px 0 24px}
+@media(max-width:520px){.source-row input,.source-row select{flex-basis:100%}}
 aside {margin-top:22px;font-size:15px;line-height:1.6}
 #reset {margin-left:10px}
 .film.custom {background:linear-gradient(#06110c85,#06110c33 29%,#06110cb8 49%,#06110cd9),var(--photo) center/cover}
 .custom .time,.custom .date {color:#fff}
 @media(max-width:850px){header div{display:block}p{margin:12px 0 0}nav{flex-direction:column;gap:12px}}
-@media(max-width:680px){body{padding:24px}header,main{flex-direction:column}header{align-items:start;max-width:340px;margin:0 auto 36px}nav{flex-direction:row;gap:18px;font-size:15px}main{gap:36px}figure{width:min(100%,320px)}#install{display:block;max-width:320px;margin:28px auto}h2{margin-bottom:14px}}
+@media(max-width:680px){body{padding:24px}header,main{flex-direction:column}header{align-items:start;max-width:340px;margin:0 auto 36px}nav{flex-direction:row;gap:18px;font-size:15px}main{gap:36px}figure{width:min(100%,320px)}section{display:block;max-width:320px;margin:28px auto}h2{margin-bottom:14px}}

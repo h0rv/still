@@ -81,6 +81,22 @@ class ScreenTour {
             find("Messages")
         })
         finish(launch(settings.copy(colors = paper)).also { capture("03-paper", "Messages") })
+        val local = settings.addSource(Source("Reading", listOf("Page 42")))
+        finish(launch(local).also { capture("03-source-row", "Page 42") })
+        if (InstrumentationRegistry.getArguments().getString("live") == "true") {
+            val feeds = catalog(context.assets.open("catalog.json").bufferedReader().use { it.readText() })
+            val live = listOf("Philadelphia", "Phillies", "Times Sq · Uptown").fold(settings) { config, title ->
+                config.addSource(feeds.values.flatten().single { it.title == title })
+            }
+            val activity = launch(live)
+            try {
+                val cache = context.getSharedPreferences("source-cache", Context.MODE_PRIVATE)
+                val until = SystemClock.elapsedRealtime() + 12000
+                while (live.sources.keys.any { !cache.contains(it) } && SystemClock.elapsedRealtime() < until) SystemClock.sleep(200)
+                capture("03-sources-live", "Phillies")
+                check(live.sources.all { cache.contains(it.key) }) { "Failed feeds: ${live.sources.filterKeys { !cache.contains(it) }.values.map { it.title }}" }
+            } finally { finish(activity) }
+        }
         val home = launch(settings)
         try {
             capture("02-amoled", "Messages")
@@ -95,6 +111,16 @@ class ScreenTour {
             device.findObject(By.clazz("android.widget.EditText")).text = "zzzzzz"
             capture("05-unmatched", "No matching apps")
             find("Edit").click()
+            find("Sources").click()
+            capture("06-sources", "Philadelphia")
+            find("Transit").click()
+            capture("06-transit", "Times Sq · Uptown")
+            find("Reading").click()
+            capture("06-reading", "Book")
+            find("Date").click()
+            capture("06-date", "Countdown")
+            find("Done").click()
+            find("Choose apps")
             find("Date").click()
             capture("06-edit", "Choose apps")
             val prefs = context.getSharedPreferences("still", Context.MODE_PRIVATE)

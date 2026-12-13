@@ -18,9 +18,13 @@ Tap the clock for alarms, the date for the calendar or a media title to return t
 
 Hold an app or tap Edit beside it in Choose apps. The controls open below the app. Tap Rename and save the new name, or clear the field to restore the original. The search and notification toggles take effect immediately. Hiding an app from search does not remove pins or protect access to the app.
 
-In Edit, export or import settings as JSON. The file includes app identifiers and custom names, including hidden apps. It does not include photos, notification data or permission grants.
+Hold the home screen and tap Sources. Pick a source or paste JSON from the [catalog](https://horv.co/still/#sources). You can also enter a date, reading progress or text locally. [Contribute a source](SOURCES.md).
 
-Still has no internet permission. Android requires notification access for playback controls and dots. This permission can expose private notifications. Still checks media sessions and uses notification metadata to show a dot for selected apps with dismissible notifications. It does not read message text. Dots are off by default.
+Still only uses the internet for online sources you enable. The provider sees your IP address and the requested URL. Online rows refresh while the home screen is open. Hidden rows do not refresh. Weather and sun times come from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Backups contain app identifiers, custom names and source settings, including URLs. They exclude photos, notification data, cached responses and permission grants. Imported online sources start hidden.
+
+Android requires notification access for playback controls and dots. This permission can expose private notifications. Still checks media sessions and uses notification metadata to show a dot for selected apps with dismissible notifications. It does not read message text. Dots are off by default.
 
 Swipe down from the top edge for notifications. To swipe down elsewhere on the home screen, optionally enable Still in Android Accessibility settings. This separate service opens the notification shade. It does not request access to screen contents. Both permissions can be revoked in Android Settings.
 
@@ -30,7 +34,7 @@ Run `mise run site` for the website. To try the actual app, run `mise trust`, `m
 
 ## Review the screens
 
-Run `mise run screenshots` on your Mac. Leave the Still emulator alone during the tour. The script installs a separate test build, visits each launcher page and opens `build/screenshots/index.html`. Click any screenshot to see it at full size. Use `OPEN=0 mise run screenshots` to skip opening the browser.
+Run `mise run screenshots` on your Mac. Leave the Still emulator alone during the tour. The script installs a separate test build, visits each launcher page and opens `build/screenshots/index.html`. Click any screenshot to see it at full size. Use `OPEN=0 mise run screenshots` to skip opening the browser. Set `LIVE_SOURCES=true` to check three live providers. The default tour makes no requests to providers.
 
 The tour uses the English Android 36 Still emulator. It checks for expected text and a rendered wallpaper. Review the gallery yourself for clipped text, spacing and contrast. The tour does not grant notification or accessibility access. It skips live media controls, notification dots and Android system pickers. The script removes both test APKs when it finishes and leaves your regular Still settings alone.
 
@@ -51,7 +55,7 @@ On other systems, install JDK 21 and Android SDK platform 36 with build tools 36
 
 ## Website
 
-Open `site/index.html`. Try your photo previews a wallpaper and suggests two colors you can enter in Still. The browser processes the photo locally. The app does not automatically extract a palette.
+Run `mise run site` and open http://127.0.0.1:4342/. Try your photo previews a wallpaper and suggests two colors you can enter in Still. The browser processes the photo locally. The app does not automatically extract a palette.
 
 ## Publishing
 

@@ -59,7 +59,7 @@ fun HomeRows(config: Config, apps: Map<String, String>, scroll: ScrollState, edi
     }
     Column(Modifier.onPlaced { top = it.positionInParent().y }) {
         rows.forEachIndexed { i, id -> key(id, i) {
-            val label = config.names[id] ?: apps[id] ?: id.substringBefore('/')
+            val label = config.sources[id]?.title ?: config.names[id] ?: apps[id] ?: id.substringBefore('/')
             val shift by animateFloatAsState(when {
                 from < 0 -> 0f
                 i > from && i <= to -> -step

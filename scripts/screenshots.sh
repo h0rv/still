@@ -18,7 +18,7 @@ adb exec-out run-as "$package" cat lake.jpg | cmp - site/lake.jpg
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 mkdir -p "$out"
-adb shell am instrument -w -e class co.horv.still.ScreenTour "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/test.log"
+adb shell am instrument -w -e live "${LIVE_SOURCES:-false}" -e class co.horv.still.ScreenTour "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/test.log"
 grep -q 'OK (1 test)' "$out/test.log" || exit 1
 cat > "$out/index.html" <<'HTML'
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Still · Android screens</title>

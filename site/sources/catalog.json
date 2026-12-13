@@ -1,0 +1,242 @@
+{
+  "Weather": [
+    {
+      "title": "Philadelphia",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=39.95&longitude=-75.16&timezone=auto&forecast_days=1&current=temperature_2m&temperature_unit=fahrenheit",
+      "value": "{current.temperature_2m|round}{current_units.temperature_2m}",
+      "link": "https://open-meteo.com/"
+    },
+    {
+      "title": "New York",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&timezone=auto&forecast_days=1&current=temperature_2m&temperature_unit=fahrenheit",
+      "value": "{current.temperature_2m|round}{current_units.temperature_2m}",
+      "link": "https://open-meteo.com/"
+    },
+    {
+      "title": "Boston",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=42.36&longitude=-71.06&timezone=auto&forecast_days=1&current=temperature_2m&temperature_unit=fahrenheit",
+      "value": "{current.temperature_2m|round}{current_units.temperature_2m}",
+      "link": "https://open-meteo.com/"
+    },
+    {
+      "title": "Chicago",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=41.88&longitude=-87.63&timezone=auto&forecast_days=1&current=temperature_2m&temperature_unit=fahrenheit",
+      "value": "{current.temperature_2m|round}{current_units.temperature_2m}",
+      "link": "https://open-meteo.com/"
+    },
+    {
+      "title": "San Francisco",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=37.77&longitude=-122.42&timezone=auto&forecast_days=1&current=temperature_2m&temperature_unit=fahrenheit",
+      "value": "{current.temperature_2m|round}{current_units.temperature_2m}",
+      "link": "https://open-meteo.com/"
+    },
+    {
+      "title": "Los Angeles",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=34.05&longitude=-118.24&timezone=auto&forecast_days=1&current=temperature_2m&temperature_unit=fahrenheit",
+      "value": "{current.temperature_2m|round}{current_units.temperature_2m}",
+      "link": "https://open-meteo.com/"
+    },
+    {
+      "title": "London",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=51.51&longitude=-0.13&timezone=auto&forecast_days=1&current=temperature_2m",
+      "value": "{current.temperature_2m|round}{current_units.temperature_2m}",
+      "link": "https://open-meteo.com/"
+    }
+  ],
+  "Sun": [
+    {
+      "title": "Sun · Philadelphia",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=39.95&longitude=-75.16&timezone=auto&forecast_days=1&daily=sunrise,sunset",
+      "value": "↑ {daily.sunrise.0|time}  ↓ {daily.sunset.0|time}",
+      "minutes": 60,
+      "link": "https://open-meteo.com/"
+    },
+    {
+      "title": "Sun · New York",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&timezone=auto&forecast_days=1&daily=sunrise,sunset",
+      "value": "↑ {daily.sunrise.0|time}  ↓ {daily.sunset.0|time}",
+      "minutes": 60,
+      "link": "https://open-meteo.com/"
+    },
+    {
+      "title": "Sun · Boston",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=42.36&longitude=-71.06&timezone=auto&forecast_days=1&daily=sunrise,sunset",
+      "value": "↑ {daily.sunrise.0|time}  ↓ {daily.sunset.0|time}",
+      "minutes": 60,
+      "link": "https://open-meteo.com/"
+    },
+    {
+      "title": "Sun · Chicago",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=41.88&longitude=-87.63&timezone=auto&forecast_days=1&daily=sunrise,sunset",
+      "value": "↑ {daily.sunrise.0|time}  ↓ {daily.sunset.0|time}",
+      "minutes": 60,
+      "link": "https://open-meteo.com/"
+    },
+    {
+      "title": "Sun · San Francisco",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=37.77&longitude=-122.42&timezone=auto&forecast_days=1&daily=sunrise,sunset",
+      "value": "↑ {daily.sunrise.0|time}  ↓ {daily.sunset.0|time}",
+      "minutes": 60,
+      "link": "https://open-meteo.com/"
+    },
+    {
+      "title": "Sun · Los Angeles",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=34.05&longitude=-118.24&timezone=auto&forecast_days=1&daily=sunrise,sunset",
+      "value": "↑ {daily.sunrise.0|time}  ↓ {daily.sunset.0|time}",
+      "minutes": 60,
+      "link": "https://open-meteo.com/"
+    },
+    {
+      "title": "Sun · London",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=51.51&longitude=-0.13&timezone=auto&forecast_days=1&daily=sunrise,sunset",
+      "value": "↑ {daily.sunrise.0|time}  ↓ {daily.sunset.0|time}",
+      "minutes": 60,
+      "link": "https://open-meteo.com/"
+    }
+  ],
+  "Transit": [
+    {
+      "title": "Times Sq · Uptown",
+      "url": "https://api.subwaynow.app/stops/127",
+      "zone": "America/New_York",
+      "value": [
+        "{upcoming_trips.north.0.route_id} at {upcoming_trips.north.0.estimated_current_stop_arrival_time|time}",
+        "{upcoming_trips.north.0.route_id} at {upcoming_trips.north.0.current_stop_arrival_time|time}"
+      ],
+      "minutes": 1,
+      "link": "https://www.subwaynow.app/stops/127"
+    },
+    {
+      "title": "NYC · 1 train",
+      "url": "https://api.subwaynow.app/routes/1",
+      "value": "{status}",
+      "minutes": 5,
+      "link": "https://www.subwaynow.app/routes/1"
+    },
+    {
+      "title": "Suburban → 30th St",
+      "url": "https://api.septa.org/api/NextToArrive/index.php?req1=Suburban%20Station&req2=30th%20Street%20Station&req3=3",
+      "value": [
+        "{0.orig_departure_time} · {0.orig_delay}",
+        "{0.orig_departure_time}"
+      ],
+      "minutes": 1,
+      "link": "https://www.septa.org/"
+    },
+    {
+      "title": "Park St · Red south",
+      "url": "https://api-v3.mbta.com/predictions?filter%5Bstop%5D=place-pktr&filter%5Broute%5D=Red&filter%5Bdirection_id%5D=0&sort=arrival_time&page%5Blimit%5D=2",
+      "value": [
+        "{data.0.attributes.arrival_time|time}",
+        "{data.0.attributes.departure_time|time}",
+        "{data.1.attributes.arrival_time|time}"
+      ],
+      "minutes": 1,
+      "link": "https://www.mbta.com/stops/place-pktr"
+    },
+    {
+      "title": "London · Victoria",
+      "url": "https://api.tfl.gov.uk/Line/victoria/Status",
+      "value": "{0.lineStatuses.0.statusSeverityDescription}",
+      "minutes": 5,
+      "link": "https://tfl.gov.uk/tube/status/"
+    }
+  ],
+  "Sports": [
+    {
+      "title": "Eagles · Next",
+      "url": "https://sprts.horv.co/api/v1/nfl/phi",
+      "value": ["{next.0.opponent_abbrev} · {next.0.status}", "No game scheduled"],
+      "link": "https://sprts.horv.co/nfl/phi?format=html",
+      "minutes": 30
+    },
+    {
+      "title": "Phillies",
+      "url": "https://sprts.horv.co/api/v1/mlb/phi",
+      "value": [
+        "{live.opponent_abbrev} · {live.result}",
+        "{last.0.opponent_abbrev} · {last.0.result}",
+        "{next.0.opponent_abbrev} · {next.0.status}"
+      ],
+      "link": "https://sprts.horv.co/mlb/phi?format=html",
+      "minutes": 5
+    },
+    {
+      "title": "Eagles",
+      "url": "https://sprts.horv.co/api/v1/nfl/phi",
+      "value": [
+        "{live.opponent_abbrev} · {live.result}",
+        "{last.0.opponent_abbrev} · {last.0.result}",
+        "{next.0.opponent_abbrev} · {next.0.status}"
+      ],
+      "link": "https://sprts.horv.co/nfl/phi?format=html",
+      "minutes": 5
+    },
+    {
+      "title": "Sixers",
+      "url": "https://sprts.horv.co/api/v1/nba/phi",
+      "value": [
+        "{live.opponent_abbrev} · {live.result}",
+        "{last.0.opponent_abbrev} · {last.0.result}",
+        "{next.0.opponent_abbrev} · {next.0.status}"
+      ],
+      "link": "https://sprts.horv.co/nba/phi?format=html",
+      "minutes": 5
+    },
+    {
+      "title": "Flyers",
+      "url": "https://sprts.horv.co/api/v1/nhl/phi",
+      "value": [
+        "{live.opponent_abbrev} · {live.result}",
+        "{last.0.opponent_abbrev} · {last.0.result}",
+        "{next.0.opponent_abbrev} · {next.0.status}"
+      ],
+      "link": "https://sprts.horv.co/nhl/phi?format=html",
+      "minutes": 5
+    },
+    {
+      "title": "Yankees",
+      "url": "https://sprts.horv.co/api/v1/mlb/nyy",
+      "value": [
+        "{live.opponent_abbrev} · {live.result}",
+        "{last.0.opponent_abbrev} · {last.0.result}",
+        "{next.0.opponent_abbrev} · {next.0.status}"
+      ],
+      "link": "https://sprts.horv.co/mlb/nyy?format=html",
+      "minutes": 5
+    },
+    {
+      "title": "Mets",
+      "url": "https://sprts.horv.co/api/v1/mlb/nym",
+      "value": [
+        "{live.opponent_abbrev} · {live.result}",
+        "{last.0.opponent_abbrev} · {last.0.result}",
+        "{next.0.opponent_abbrev} · {next.0.status}"
+      ],
+      "link": "https://sprts.horv.co/mlb/nym?format=html",
+      "minutes": 5
+    },
+    {
+      "title": "Knicks",
+      "url": "https://sprts.horv.co/api/v1/nba/ny",
+      "value": [
+        "{live.opponent_abbrev} · {live.result}",
+        "{last.0.opponent_abbrev} · {last.0.result}",
+        "{next.0.opponent_abbrev} · {next.0.status}"
+      ],
+      "link": "https://sprts.horv.co/nba/ny?format=html",
+      "minutes": 5
+    },
+    {
+      "title": "Rangers",
+      "url": "https://sprts.horv.co/api/v1/nhl/nyr",
+      "value": [
+        "{live.opponent_abbrev} · {live.result}",
+        "{last.0.opponent_abbrev} · {last.0.result}",
+        "{next.0.opponent_abbrev} · {next.0.status}"
+      ],
+      "link": "https://sprts.horv.co/nhl/nyr?format=html",
+      "minutes": 5
+    }
+  ]
+}

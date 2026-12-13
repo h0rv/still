@@ -41,7 +41,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Date
 
-enum class Page(val title: String) { Home("Still"), Apps("All apps"), Edit("Edit Still"), Pins("Choose apps"), Left("Swipe left"), Right("Swipe right") }
+enum class Page(val title: String) { Home("Still"), Apps("All apps"), Edit("Edit Still"), Pins("Choose apps"), Sources("Sources"), Left("Swipe left"), Right("Swipe right") }
 private val clockFace = FontFamily(Font(R.font.instrument))
 private val full = Modifier.fillMaxWidth()
 
@@ -76,6 +76,8 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Screens(config: Config, photo: String?, update: (Config) -> Unit, updatePhoto: (String?) -> Unit) {
         val (order, hidden, colors, font) = config
+        var selectedSource by remember { mutableStateOf<String?>(null) }
+        fun showSources(id: String? = null) { selectedSource = id; page = Page.Sources }
         var options by remember(page) { mutableStateOf<String?>(null) }
         val focus = androidx.compose.ui.platform.LocalFocusManager.current
         fun editApp(id: String?) {
@@ -109,7 +111,7 @@ class MainActivity : ComponentActivity() {
                 .onFailure { message("App unavailable") }
             page = Page.Home
         }
-        fun back() { page = if (page in listOf(Page.Pins, Page.Left, Page.Right)) Page.Edit else Page.Home }
+        fun back() { page = if (page in listOf(Page.Pins, Page.Left, Page.Right, Page.Sources)) Page.Edit else Page.Home }
         BackHandler(page != Page.Home || intent.hasCategory(Intent.CATEGORY_HOME)) { back() }
         BackHandler(options != null) { editApp(null) }
         if (page == Page.Home) {
@@ -169,6 +171,8 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 }
+                                in config.sources -> SourceRow(id, config.sources.getValue(id), color(DATE), active,
+                                    { system(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }, { showSources(id) })
                                 else -> apps[id]?.let { label ->
                                     Row(full.pressBounds().combinedClickable(onClick = { if (options == id) editApp(null) else launch(id) },
                                         onLongClickLabel = "Edit app", onLongClick = { editApp(id) })
@@ -197,7 +201,9 @@ class MainActivity : ComponentActivity() {
                     if (page == Page.Apps) TextButton({ page = Page.Edit }) { Text("Edit") }
                     TextButton({ back() }) { Text("Done") }
                 }
-                if (page != Page.Edit) {
+                if (page == Page.Sources) {
+                    Sources(config, update, selectedSource)
+                } else if (page != Page.Edit) {
                     AppList(apps, config, page, update, { id ->
                         when (page) {
                             Page.Left -> { update(config.copy(left = id)); back() }
@@ -209,10 +215,13 @@ class MainActivity : ComponentActivity() {
                     val scroll = rememberScrollState()
                     Column(Modifier.verticalScroll(scroll)) {
                     fun label(id: String) = config.names[id] ?: apps[id] ?: id.substringBefore('/').ifEmpty { "None" }
-                    Text("Choose apps", full.pressBounds().clickable { page = Page.Pins }.padding(horizontal = 10.dp, vertical = 12.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    Row(full, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Choose apps", Modifier.pressBounds().clickable { page = Page.Pins }.padding(horizontal = 10.dp, vertical = 12.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        TextButton({ showSources() }) { Text("Sources") }
+                    }
                     HomeRows(config, apps, scroll, options, ::editApp, update)
-                    if (loaded && order.any { it !in defaults && it !in apps }) {
-                        TextButton({ update(config.copy(order = order.filter { it in defaults || it in apps })) }) { Text("Remove missing apps") }
+                    if (loaded && order.any { it !in defaults && it !in apps && it !in config.sources }) {
+                        TextButton({ update(config.copy(order = order.filter { it in defaults || it in apps || it in config.sources })) }) { Text("Remove missing apps") }
                     }
                     SectionTitle("Shortcuts")
                     for ((target, id) in listOf(Page.Left to config.left, Page.Right to config.right)) {
@@ -234,7 +243,11 @@ class MainActivity : ComponentActivity() {
                         ColorRow(name, hex) { update(config.copy(colors = colors + (name to it))) }
                     } }
                     SectionTitle("Backup")
-                    Backup(config) { update(it); updatePhoto(null) }
+                    Backup(config) { restored ->
+                        getSharedPreferences("source-cache", MODE_PRIVATE).edit().clear().apply()
+                        update(restored.copy(hidden = restored.hidden + restored.sources.filterValues { it.url != null }.keys))
+                        updatePhoto(null)
+                    }
                     SectionTitle("Permissions")
                     Text("Playback and dots need notification access. This can expose private messages.", style = MaterialTheme.typography.bodyMedium)
                     TextButton({ system(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) { Text("Notification access") }
