@@ -22,26 +22,26 @@ import java.time.LocalDate
 private data class Reading(val text: String, val stale: Boolean = false)
 
 @Composable
-fun SourceRow(id: String, source: Source, color: Color, active: Boolean, label: String, hideOffseason: Boolean, open: (String) -> Unit, edit: () -> Unit) {
+fun SourceRow(id: String, source: Source, color: Color, active: Boolean, label: String, hideOffseason: Boolean, use24: Boolean, open: (String) -> Unit, edit: () -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var manual by remember(id, source, active) { mutableIntStateOf(0) }
     var reading by remember(id, source) { mutableStateOf(Reading("…")) }
-    LaunchedEffect(id, source, active, manual, lifecycle, hideOffseason) {
+    LaunchedEffect(id, source, active, manual, lifecycle, hideOffseason, use24) {
         if (!active) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             if (source.url == null) {
                 while (true) {
                     val text = if (source.device != null) withContext(Dispatchers.IO) {
                         context.deviceReading(source.device)
-                    } else source.render(today = LocalDate.now()).orEmpty()
+                    } else source.render(today = LocalDate.now(), use24 = use24).orEmpty()
                     reading = Reading(text)
                     delay(60_000L - System.currentTimeMillis() % 60_000L)
                 }
             }
             val cache = context.getSharedPreferences("source-cache", Context.MODE_PRIVATE)
             fun interval(text: String?) = if (source.isTeam && text == "") 6 * 3_600_000L else source.minutes * 60_000L
-            val cacheKey = source.json().toString() + if (source.isTeam) ":schedule:$hideOffseason" else ""
+            val cacheKey = source.json().toString() + ":$use24" + if (source.isTeam) ":schedule:$hideOffseason" else ""
             var last = cache.getString(id, null).takeIf { cache.getString("$id.source", null) == cacheKey }
             val age = System.currentTimeMillis() - cache.getLong("$id.time", 0)
             if (last != null) {
@@ -50,7 +50,7 @@ fun SourceRow(id: String, source: Source, color: Color, active: Boolean, label: 
                 if (manual == 0 && age in 0 until ttl) delay(ttl - age)
             }
             while (true) {
-                val response = source.fetch(hideOffseason)
+                val response = source.fetch(hideOffseason, use24)
                 val fresh = response.text
                 if (fresh != null) {
                     last = fresh
@@ -68,16 +68,21 @@ fun SourceRow(id: String, source: Source, color: Color, active: Boolean, label: 
     }
     if (source.isTeam && (reading.text.isEmpty() || reading.text == "…")) return
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val valueWidth = maxWidth * .57f
+        val valueWidth = maxWidth * if (source.icon == RowIcon.Sun) .64f else .55f
         Row(Modifier.fillMaxWidth().pressBounds().combinedClickable(onLongClick = edit,
         onClick = { when {
             source.url != null && reading.stale -> { manual++; reading = Reading("Refreshing…") }
             source.link != null -> open(source.link)
             source.url != null -> manual++
             else -> edit()
-        } }).padding(start = 10.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(label, Modifier.weight(1f), color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        } }).padding(start = 10.dp).heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            source.icon?.let { SourceIcon(it, color) }
+            Column(Modifier.weight(1f)) {
+                Text(label, color = color, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (source.icon == RowIcon.Rail) Text(source.title.removePrefix("SEPTA · "),
+                    color = color.copy(alpha = .75f), style = MaterialTheme.typography.bodySmall, maxLines = 2)
+            }
             Text(if (reading.stale && !reading.text.endsWith("Retry")) "${reading.text} · stale" else reading.text, Modifier.widthIn(max = valueWidth),
                 color = color, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.End,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -15,14 +15,17 @@ private val schedule = Regex("https://sprts\\.horv\\.co/api/v1/[a-z]+/[a-z0-9]+"
 internal val Source.isTeam: Boolean get() = url?.matches(schedule) == true &&
     values.first() == "{live.opponent_abbrev} · {live.result}"
 
-// Only the bundled score template gets schedule handling. Custom templates still work as written.
+internal val Source.nextGame: Boolean get() = url?.matches(schedule) == true &&
+    values.first() == "{next.0.opponent_abbrev} · {next.0.status}"
+
+// Only the bundled templates get schedule handling. Custom templates still work as written.
 internal fun teamReading(body: String, hideIdle: Boolean, today: LocalDate = LocalDate.now(),
-                         zone: ZoneId = ZoneId.systemDefault()): String? {
+                         zone: ZoneId = ZoneId.systemDefault(), use24: Boolean = true, nextOnly: Boolean = false): String? {
     val json = JSONObject(boundedJson(body))
     if (!json.has("team") || !json.has("last") || !json.has("next")) return null
     fun JSONObject.text(key: String) = (opt(key) as? String)?.takeIf { it.isNotBlank() }
     val live = json.optJSONObject("live")
-    if (live != null) {
+    if (!nextOnly && live != null) {
         val result = live.text("result") ?: live.text("status") ?: return null
         return "${live.text("opponent_abbrev") ?: "Live"} · $result"
     }
@@ -37,12 +40,18 @@ internal fun teamReading(body: String, hideIdle: Boolean, today: LocalDate = Loc
     if (games.isNotEmpty() && dated.isEmpty()) return null
     val last = dated.filter { it.second.text("state") == "post" }.maxByOrNull { it.first }
     val next = dated.filter { it.second.text("state") == "pre" && it.first.toLocalDate() >= today }.minByOrNull { it.first }
+    if (nextOnly) {
+        if (next == null) return "No game scheduled"
+        val day = next.first.format(DateTimeFormatter.ofPattern("MMM d"))
+        return "${next.second.text("opponent_abbrev") ?: "Next"} · $day ${formatClock(next.first.toLocalTime(), use24)}"
+    }
     val previousDays = last?.let { ChronoUnit.DAYS.between(it.first.toLocalDate(), today) } ?: Long.MAX_VALUE
     val upcomingDays = next?.let { ChronoUnit.DAYS.between(today, it.first.toLocalDate()) } ?: Long.MAX_VALUE
     // A successful but quiet schedule is distinct from a failed request.
     if (hideIdle && previousDays > 14 && upcomingDays > 14) return ""
     if (next != null && (upcomingDays == 0L || previousDays > 1)) {
-        val time = next.first.format(DateTimeFormatter.ofPattern(if (upcomingDays == 0L) "HH:mm" else "MMM d"))
+        val time = if (upcomingDays == 0L) formatClock(next.first.toLocalTime(), use24)
+            else next.first.format(DateTimeFormatter.ofPattern("MMM d"))
         return "${next.second.text("opponent_abbrev") ?: "Next"} · $time"
     }
     if (last == null) return "No games"

@@ -2,6 +2,8 @@ package co.horv.still
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -28,7 +30,9 @@ import kotlin.math.roundToInt
 
 @Composable
 fun HomeRows(config: Config, apps: Map<String, String>, scroll: ScrollState, editing: String?,
-             edit: (String?) -> Unit, update: (Config) -> Unit) {
+             edit: (String?) -> Unit, update: (Config) -> Unit, remove: (String) -> Unit) {
+    val context = LocalContext.current
+    val media = mediaAllowed()
     val rows = config.order
     val height = 52.dp
     val step = with(LocalDensity.current) { height.roundToPx().toFloat() }
@@ -59,7 +63,11 @@ fun HomeRows(config: Config, apps: Map<String, String>, scroll: ScrollState, edi
     }
     Column(Modifier.onPlaced { top = it.positionInParent().y }) {
         rows.forEachIndexed { i, id -> key(id, i) {
-            val label = config.label(config.sources[id]?.title ?: config.names[id] ?: apps[id] ?: id.substringBefore('/'))
+            val label = config.label(when {
+                id.isSpace() -> GAP
+                id in config.sources -> config.sources.getValue(id).displayTitle()
+                else -> config.names[id] ?: apps[id] ?: id.substringBefore('/')
+            })
             val shift by animateFloatAsState(when {
                 from < 0 -> 0f
                 i > from && i <= to -> -step
@@ -72,9 +80,33 @@ fun HomeRows(config: Config, apps: Map<String, String>, scroll: ScrollState, edi
                 .graphicsLayer { translationY = if (dragging) offset else shift }
                 .background(if (dragging) surface.surfaceContainerHigh else surface.surface, RoundedCornerShape(10.dp)),
                 verticalAlignment = Alignment.CenterVertically) {
-                ToggleRow(label, id !in config.hidden, Modifier.weight(1f).fillMaxHeight(),
-                    edit = if (id in apps) ({ edit(id) }) else null) { visible ->
-                    update(config.copy(hidden = if (visible) config.hidden - id else config.hidden + id))
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+                    when {
+                        id.isSpace() -> RemovableRow({ remove(id) }) {
+                            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                                if (id in config.hidden) {
+                                    TextButton({ update(config.copy(hidden = config.hidden - id)) }, Modifier.weight(1f)) { Text("Show space") }
+                                } else Text(label, Modifier.weight(1f), color = surface.onSurfaceVariant)
+                                IconButton({ remove(id) }, Modifier.semantics { contentDescription = "Remove space" }) { Text("−") }
+                            }
+                        }
+                        id == PLAYER && !media -> Row(Modifier.fillMaxSize().clickable {
+                            update(config.copy(hidden = config.hidden - PLAYER))
+                            context.requestMediaAccess()
+                        }, verticalAlignment = Alignment.CenterVertically) {
+                            Text(label, Modifier.weight(1f))
+                            Text("Allow access", color = surface.primary, style = MaterialTheme.typography.labelLarge)
+                        }
+                        else -> {
+                            val toggle: @Composable () -> Unit = {
+                                ToggleRow(label, id !in config.hidden, Modifier.fillMaxSize(),
+                                    edit = if (id in apps) ({ edit(id) }) else null) { visible ->
+                                    update(config.copy(hidden = if (visible) config.hidden - id else config.hidden + id))
+                                }
+                            }
+                            if (id in config.sources) RemovableRow({ remove(id) }, toggle) else toggle()
+                        }
+                    }
                 }
                 val ink = surface.onSurfaceVariant
                 Canvas(Modifier.size(48.dp).semantics {

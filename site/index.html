@@ -19,10 +19,11 @@
   <figure><div class="phone film"></div><figcaption>Film<button id="choose">Try your photo ↗</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden></figcaption></figure>
 </main>
 <template>
-  <div class="time">8:42</div><div class="date">Tuesday, October 13</div>
+  <div class="clock"><div class="time">8:42</div><div class="date">Tuesday<br>Oct 13</div></div>
   <div class="sample"></div>
   <div class="apps">Podcasts<br>Audiobooks<br>Messages<br>Signal</div>
-  <div class="player"><div><strong>Kitchen Confidential</strong><small>Anthony Bourdain</small></div><span class="play" aria-hidden="true"></span></div>
+  <div class="player"><div><strong>Kitchen Confidential</strong><small>Anthony Bourdain</small></div><svg viewBox="0 0 96 24" fill="currentColor" aria-hidden="true"><path d="M3 5h3v14H3zM18 5v14L7 12zM42 3v18l15-9zM78 5v14l11-7zM90 5h3v14h-3z"/></svg></div>
+  <div class="progress">16:20<span></span>42:00</div>
 </template>
 <aside hidden aria-live="polite"><span id="result"></span> <button id="reset">Reset</button></aside>
 <section id="install">
@@ -35,7 +36,7 @@
 </section>
 <script>
 const preview = document.querySelector('template');
-const examples = [['Screen time today', '32 min'], ['Philadelphia', '61°F'], ['Times Sq · Uptown', '3 at 08:46']];
+const examples = [['Screen time', '32m'], ['Philadelphia', '61°F'], ['Times Sq · Uptown', '3 at 8:46 AM']];
 document.querySelectorAll('.phone').forEach((phone, index) => {
   phone.append(preview.content.cloneNode(true));
   for (const label of examples[index]) {
@@ -43,6 +44,7 @@ document.querySelectorAll('.phone').forEach((phone, index) => {
     span.textContent = label;
     phone.querySelector('.sample').append(span);
   }
+  if (index === 0) phone.querySelector('.sample').insertAdjacentHTML('beforeend', '<svg aria-hidden="true" viewBox="0 0 54 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 16V3M11 16V9M19 16h0M27 16h0M35 16h0M43 16h0M51 16h0"/></svg>');
 });
 </script>
 <section id="sources">
@@ -51,7 +53,7 @@ document.querySelectorAll('.phone').forEach((phone, index) => {
     <p>Want to see the next train, a score or your screen time? Hold an empty spot on your home screen and tap <strong>Sources</strong>. Each one adds a single row.</p>
     <details>
       <summary>Copy a source from the catalog</summary>
-      <p>In Still, open Sources → Paste JSON → Add.</p>
+      <p>Open Sources and tap Paste JSON, then Add. If you already have sources, tap + Add source first.</p>
     <div class="source-row" id="catalog" hidden>
       <select id="source" aria-label="Choose a source"></select>
       <button id="copy-source">Copy source</button>

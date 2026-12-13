@@ -114,13 +114,16 @@ fun AppOptions(id: String, label: String, config: Config, close: () -> Unit, upd
             update(config.copy(excluded = config.excluded.set(it), names = if (hideRow) names else config.names))
             if (hideRow) close()
         }
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val allowed = mediaAllowed()
         Option("Notification dot", id in config.dots) { enabled ->
-            update(config.copy(dots = config.dots.set(enabled), dotsEnabled = config.dotsEnabled || (enabled && config.dots.isEmpty())))
+            update(config.copy(dots = config.dots.set(enabled), dotsEnabled = config.dotsEnabled || enabled))
+            if (enabled && !allowed) context.requestMediaAccess()
         }
         if (id in config.dots) {
             when {
                 !config.dotsEnabled -> Text("Dots are off in Edit Still.", style = MaterialTheme.typography.bodySmall)
-                !androidx.compose.ui.platform.LocalContext.current.hasMediaAccess() -> Text("Dots need notification access.", style = MaterialTheme.typography.bodySmall)
+                !allowed -> TextButton({ context.requestMediaAccess() }) { Text("Allow notification access") }
             }
         }
     }

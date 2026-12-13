@@ -47,7 +47,7 @@ data class Source(val title: String, val values: List<String>, val url: String? 
         if (url != null) put("minutes", minutes)
     }
 
-    fun render(body: String? = null, today: LocalDate = LocalDate.now()): String? {
+    fun render(body: String? = null, today: LocalDate = LocalDate.now(), use24: Boolean = true): String? {
         if (device != null) return null
         val root = if (body == null) JSONObject().put("date", date) else JSONTokener(boundedJson(body)).nextValue()
         for (pattern in values) {
@@ -63,7 +63,10 @@ data class Source(val title: String, val values: List<String>, val url: String? 
                     }
                 }
                 val raw = when (node) { is Number, is Boolean, is String -> node.toString().take(256); else -> "" }
-                val text = runCatching { format(raw, format, today) }.getOrNull()
+                // Older copies of the SEPTA catalog omitted |time.
+                val legacyDeparture = format.isEmpty() && path == "0.orig_departure_time" &&
+                    url?.startsWith("https://api.septa.org/api/NextToArrive/") == true
+                val text = runCatching { format(raw, if (legacyDeparture) "time" else format, today, use24) }.getOrNull()
                 if (text.isNullOrBlank()) missing = true
                 text.orEmpty()
             }
@@ -72,12 +75,8 @@ data class Source(val title: String, val values: List<String>, val url: String? 
         return null
     }
 
-    private fun format(raw: String, kind: String, today: LocalDate): String = when (kind) {
-        "time" -> {
-            val time = raw.toLongOrNull()?.let { Instant.ofEpochSecond(it).atZone(ZoneId.of(zone ?: "UTC")).toLocalTime() }
-                ?: LocalTime.parse(raw.substringAfter('T'), DateTimeFormatter.ISO_TIME)
-            time.format(DateTimeFormatter.ofPattern("HH:mm"))
-        }
+    private fun format(raw: String, kind: String, today: LocalDate, use24: Boolean): String = when (kind) {
+        "time" -> formatSourceTime(raw, zone, use24)
         "date" -> LocalDate.parse(raw.substringBefore('T')).format(DateTimeFormatter.ofPattern("MMM d"))
         "days" -> when (val days = ChronoUnit.DAYS.between(today, LocalDate.parse(raw.substringBefore('T')))) {
             0L -> "Today"; 1L -> "Tomorrow"; -1L -> "Yesterday"
@@ -126,10 +125,10 @@ internal fun boundedJson(text: String): String {
 }
 
 fun Config.addSource(source: Source): Config {
-    require(sources.size < MAX_SOURCES && order.size < 512)
+    require(sources.size < MAX_SOURCES && order.size < MAX_ROWS)
     val id = "source:${UUID.randomUUID()}"
-    val position = order.indexOf(GAP)
+    val position = sourcePosition()
     return copy(order = order.toMutableList().apply { add(position, id) }, sources = sources + (id to source))
 }
 
-fun Config.removeSource(id: String) = copy(order = order - id, hidden = hidden - id, sources = sources - id)
+fun Config.removeSource(id: String) = if (id in sources) removeRow(id) else this

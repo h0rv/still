@@ -14,17 +14,19 @@ Open Still and tap Choose apps. On Android 10 or newer, Android asks once whethe
 
 Swipe up to search. Press Search to open the first result. Pull down from the top of the list to return home. Under Preferences, you can turn on automatic launch when exactly one result remains. Motion controls the speed of the drawer transition.
 
-Hold empty space to edit. Drag a row by its handle to move it. Tap the row to show or hide it. Under Shortcuts, choose what opens when you swipe left or right.
+Hold empty space to edit. Drag a row by its handle to move it. Tap an app to show or hide it. Tap + Space to add a gap. Gaps split the unused height equally. Swipe a gap or source to the right to remove it. Tap Undo to put it back.
 
-Tap the clock for alarms, the date for the calendar or a media title to return to its app. The player shows the controls your audio app supports. The progress bar cannot change your position. Turn on Cover art and drag Player above your apps for a larger display.
+When the date follows the clock, they share one line. Move the date or turn off Date beside clock to separate them. Choose System, 12 hour or 24 hour under Clock. The same setting applies to sunrise, sunset and transit times.
+
+Tap the clock for alarms, the date for the calendar or a media title to return to its app. The player shows the controls your audio app supports. When the app allows seeking but has no skip controls, you can go back 15 seconds or forward 30 seconds. The progress bar cannot change your position. Turn on Cover art for the image your player provides. The row disappears when there is no active or paused session.
 
 Hold an app or tap Edit beside it in Choose apps. The controls open below the app. Tap Rename and save the new name, or clear the field to restore the original. The search and notification toggles take effect immediately. Hiding an app from search does not remove pins or protect access to the app.
 
-Hold the home screen and tap Sources. Each source adds one row. Pick a source or paste JSON from the [catalog](https://horv.co/still/#sources). [Contribute a source](SOURCES.md).
+Hold the home screen and tap Sources. Tap + Add source if you already have some. Each source adds one row. Pick a source or paste JSON from the [catalog](https://horv.co/still/#sources). [Contribute a source](SOURCES.md).
 
 - Search for a city under Weather or Sun. Only the city name goes to Open-Meteo for search. Still does not request GPS access.
 - Under Sports, Add Philly teams adds the Eagles, Phillies, Flyers, Sixers and Union. Hide offseason teams skips scores when there is no game within 14 days of today.
-- Under Device, add battery level or estimated screen time since local midnight or Monday. Screen time needs Usage access. Still counts screen and lock events locally. Android may keep only part of the week. Still marks incomplete estimates as partial.
+- Under Device, add battery level or screen time. Tap Screen time on your home screen to see the daily breakdown since Monday. Still estimates unlocked time from local screen and lock events using Android Usage access. When Android has only part of the history, Still marks the total as partial and leaves out the average.
 
 Still uses the internet for city searches and online sources you enable. The provider sees your IP address and the requested URL. Online rows refresh while the home screen is open. Hidden rows do not refresh. Weather and sun times come from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

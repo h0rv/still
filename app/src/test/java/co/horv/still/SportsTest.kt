@@ -26,6 +26,15 @@ class SportsTest {
         assertEquals("IND · 0-7", score(""""next":[],"live":{"opponent_abbrev":"IND","result":"0-7"}"""))
     }
 
+    @Test fun clockPreferenceOnlyChangesTodaysKickoff() {
+        val game = future.replace("2026-12-17T18:00Z", "2026-12-13T21:35Z")
+        val body = """{"team":{},"last":[],"next":[$game]}"""
+        val zone = ZoneOffset.ofHours(-5)
+        assertEquals("DC · 16:35", teamReading(body, true, today, zone))
+        assertEquals("DC · 4:35 PM", teamReading(body, true, today, zone, use24 = false))
+        assertEquals("DC · Dec 13", teamReading(body, true, today.minusDays(1), zone, use24 = false))
+    }
+
     @Test fun phillyGroupDoesNotDuplicateExistingTeams() {
         val sports = catalog(File("../site/sources/catalog.json").readText()).getValue("Sports")
         val withEagles = Config().addSource(sports.single { it.title == "Eagles" })

@@ -2,7 +2,7 @@
 
 A source adds one row to your home screen. Still displays the title on the left and the value on the right. It never runs code from a source.
 
-Hold the home screen and tap Sources. Pick a built-in row, or copy one JSON object and tap Paste JSON. Check the destination before tapping Add.
+Hold the home screen and tap Sources. If you have saved sources, tap + Add source. Pick a built-in row, or copy one JSON object and tap Paste JSON. Check the destination before tapping Add. Swipe right on a saved row to remove it.
 
 ```json
 {
@@ -37,7 +37,7 @@ After review, the website offers the new row to copy. The next app build include
 | `date` | Sets a local date in `YYYY-MM-DD` format. |
 | `zone` | Sets an IANA time zone for Unix timestamps. Default: UTC. |
 
-Use `{temp|round}` for whole numbers, `{arrival|time}` for an ISO clock time or Unix seconds, `{event|date}` for a month and day, and `{event|days}` for days from today. ISO timestamps keep the clock time supplied by the provider.
+Use `{temp|round}` for whole numbers, `{arrival|time}` for an ISO clock time or Unix seconds, `{event|date}` for a month and day, and `{event|days}` for days from today. ISO timestamps keep the clock time supplied by the provider. Still uses your chosen clock format for display.
 
 For battery and screen time, open Sources > Device. Still never substitutes these readings into a URL or online template. For weather and sunrise times, search by city under Weather or Sun.
 

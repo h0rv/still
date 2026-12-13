@@ -19,17 +19,22 @@ figure {width:30%;container-type:inline-size;margin:0}
 .phone:before,.phone:after {content:'';position:absolute;left:50%;transform:translateX(-50%);border-radius:20px}
 .phone:before {top:3cqw;background:#101210;width:3.6cqw;height:3.6cqw}
 .phone:after {bottom:3cqw;width:28cqw;height:1.3cqw;background:currentColor}
-.time {font-weight:bold;letter-spacing:-.075em;font-size:34cqw;line-height:1;color:var(--accent);margin:0 0 4cqw -1.6cqw}
+.clock {display:flex;align-items:center;justify-content:space-between}
+.date {text-align:right}
+.time {font-weight:bold;letter-spacing:-.075em;font-size:23cqw;line-height:1;color:var(--accent);margin-left:-1cqw}
 .date,.sample {font:5.2cqw Instrument,sans-serif;letter-spacing:-.02em}
-.sample {display:flex;justify-content:space-between;margin-top:6cqw}
+.sample {display:flex;align-items:center;gap:3cqw;margin-top:6cqw}
+.sample span:first-child {flex:1}
+.sample svg {width:15cqw}
 small {font:3.7cqw Mono,monospace}
 .film .time,.film .date,.film .sample {color:#19281d}
 .apps {margin-top:auto;font-size:9cqw;line-height:1.72;letter-spacing:-.045em}
 .player {margin-top:10cqw}
-.player strong {font-size:6.7cqw;letter-spacing:-.045em}
-.player small {display:block;margin-top:1cqw;opacity:.85}
-.play {background:var(--accent);border-radius:50%;width:13cqw;height:13cqw;display:grid;place-items:center}
-.play:after {content:'';margin-left:1cqw;border-left:4.4cqw solid var(--bg);border-block:2.8cqw solid transparent}
+.player strong {font-size:5.2cqw;letter-spacing:-.035em}
+.player small {display:block;margin-top:1cqw;opacity:.8;font:4cqw Instrument}
+.player svg {width:28cqw}
+.progress {display:flex;align-items:center;gap:2cqw;font:3.2cqw Instrument;opacity:.8;margin-top:3cqw}
+.progress span {flex:1;height:1px;background:linear-gradient(to right,currentColor 39%,#8887 39%)}
 figcaption {gap:12px;margin-top:22px;font-size:20px;letter-spacing:-.04em;font-weight:bold}
 section {display:grid;grid-template-columns:30% minmax(0,1fr);gap:5%;border-top:1px solid #19281d55;margin:36px 0 18px;padding-top:26px}
 h2 {margin:0;font-size:30px;letter-spacing:-.05em}

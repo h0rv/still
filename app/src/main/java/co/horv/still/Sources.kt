@@ -1,14 +1,9 @@
 package co.horv.still
 
 import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.provider.Settings
-import android.widget.Toast
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,80 +25,98 @@ fun catalog(text: String): Map<String, List<Source>> {
 fun Sources(config: Config, update: (Config) -> Unit, initial: String?) {
     val context = LocalContext.current
     val catalog = remember {
-        mapOf("Device" to DeviceStat.entries.map { it.source() }) +
+        mapOf("Device" to listOf(DeviceStat.BATTERY.source(), DeviceStat.SCREEN_TIME.source())) +
             catalog(context.assets.open("catalog.json").bufferedReader().use { it.readText() })
     }
-    val scroll = rememberScrollState()
-    var category by remember { mutableStateOf("Weather") }
+    var browsing by remember { mutableStateOf(config.sources.isEmpty()) }
     var selected by remember { mutableStateOf(initial) }
+    val canAdd = config.sources.size < MAX_SOURCES && config.order.size < MAX_ROWS
+    val showCatalog = browsing && canAdd
+    BackHandler(showCatalog && config.sources.isNotEmpty()) { browsing = false }
+    fun add(source: Source) {
+        val next = config.addSource(source).combineScreenTime()
+        update(next)
+        if (source.device != null && source.device != DeviceStat.BATTERY && !context.hasUsageAccess()) {
+            requestUsageAccess(context)
+        }
+    }
+    if (showCatalog) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            if (config.sources.isNotEmpty()) TextButton({ browsing = false }) { Text("Your sources") }
+            SourceCatalog(config, catalog, ::add, update)
+        }
+    } else RowActions(config, update) { remove ->
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            if (canAdd) Button({ browsing = true; selected = null }, Modifier.fillMaxWidth()) { Text("+ Add source") }
+            else Text("Remove a source to add another.")
+            if (config.sources.isNotEmpty()) Text("Swipe right to remove.", Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.bodySmall)
+            config.order.filter(config.sources::containsKey).forEach { id -> key(id) {
+                val source = config.sources.getValue(id)
+                val expanded = selected == id
+                val hidden = id in config.hidden
+                RemovableRow({ remove(id); selected = null }) {
+                    Row(Modifier.fillMaxWidth().clickable { selected = if (expanded) null else id }.heightIn(min = 52.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(source.displayTitle(), Modifier.weight(1f))
+                        if (hidden) Text("Hidden", style = MaterialTheme.typography.bodySmall)
+                        Text(if (expanded) "−" else "›", Modifier.padding(horizontal = 12.dp))
+                    }
+                }
+                if (expanded) {
+                    when {
+                        source.device == DeviceStat.SCREEN_TIME && !context.hasUsageAccess() ->
+                            OutlinedButton({ requestUsageAccess(context) }) { Text("Allow usage access") }
+                        source.device != null -> Text(source.device.description, style = MaterialTheme.typography.bodyMedium)
+                        source.url == null -> LocalEntry(source) { replacement ->
+                            update(config.copy(sources = config.sources + (id to replacement)))
+                            selected = null
+                        }
+                        else -> Text(source.url, style = MaterialTheme.typography.bodySmall)
+                    }
+                    source.link?.let { Text("Opens $it", style = MaterialTheme.typography.bodySmall) }
+                    Row {
+                        TextButton({ update(config.copy(hidden = if (hidden) config.hidden - id else config.hidden + id)) }) {
+                            Text(if (hidden) "Show" else "Hide")
+                        }
+                        TextButton({ remove(id); selected = null }) { Text("Remove") }
+                    }
+                }
+            } }
+        }
+    }
+}
+
+@Composable
+private fun SourceCatalog(config: Config, catalog: Map<String, List<Source>>, add: (Source) -> Unit, update: (Config) -> Unit) {
+    val context = LocalContext.current
+    var category by remember { mutableStateOf("Weather") }
     var pasted by remember { mutableStateOf<Source?>(null) }
     var error by remember { mutableStateOf(false) }
-    val canAdd = config.sources.size < MAX_SOURCES && config.order.size < 512
-    fun add(source: Source) {
-        update(config.addSource(source))
-        pasted = null
-        selected = null
-        error = false
+    OutlinedButton({
+        val clip = context.getSystemService(ClipboardManager::class.java).primaryClip
+        pasted = runCatching { Source.pasted(requireNotNull(clip?.getItemAt(0)?.text).toString()) }.getOrNull()
+        error = pasted == null
+    }, Modifier.fillMaxWidth()) { Text("Paste JSON") }
+    if (error) Text("Copy a Still source, then paste again.", style = MaterialTheme.typography.bodyMedium)
+    pasted?.let { source ->
+        Text(source.displayTitle(), style = MaterialTheme.typography.titleMedium)
+        Text(source.device?.description ?: source.url ?: source.render().orEmpty(), style = MaterialTheme.typography.bodyMedium)
+        source.link?.let { Text("Opens $it", style = MaterialTheme.typography.bodySmall) }
+        if (source.url != null) Text("Every ${source.minutes} min on the home screen", style = MaterialTheme.typography.bodySmall)
+        Row {
+            TextButton({ add(source); pasted = null }) { Text("Add") }
+            TextButton({ pasted = null }) { Text("Cancel") }
+        }
     }
-    Column(Modifier.fillMaxWidth().verticalScroll(scroll)) {
-        if (canAdd) {
-            TextButton({
-                val clip = context.getSystemService(ClipboardManager::class.java).primaryClip
-                pasted = runCatching {
-                    Source.pasted(requireNotNull(clip?.getItemAt(0)?.text).toString())
-                }.getOrNull()
-                error = pasted == null
-            }) { Text("Paste JSON") }
-            if (error) Text("Copy a Still source, then paste again.", style = MaterialTheme.typography.bodyMedium)
-            pasted?.let { source ->
-                Text(source.title, style = MaterialTheme.typography.titleMedium)
-                Text(source.description(), style = MaterialTheme.typography.bodyMedium)
-                source.link?.let { Text("Opens $it", style = MaterialTheme.typography.bodySmall) }
-                if (source.url != null) Text("Every ${source.minutes} min on the home screen", style = MaterialTheme.typography.bodySmall)
-                Row {
-                    TextButton({ add(source) }) { Text("Add") }
-                    TextButton({ pasted = null }) { Text("Cancel") }
-                }
-            }
-        } else Text("Remove a source to add another.")
-        if (config.sources.isNotEmpty()) SectionTitle("On device")
-        config.sources.forEach { (id, source) -> key(id) {
-            val expanded = selected == id
-            Text(source.title, Modifier.fillMaxWidth().clickable { selected = if (expanded) null else id }.padding(vertical = 12.dp))
-            if (expanded || id in config.hidden) {
-                Text(source.description(), style = MaterialTheme.typography.bodyMedium)
-                source.link?.let { Text("Opens $it", style = MaterialTheme.typography.bodySmall) }
-                if (expanded && source.device != null && source.device != DeviceStat.BATTERY) UsageAccess()
-                if (source.url == null && source.device == null && expanded) LocalEntry(source) { replacement ->
-                    update(config.copy(sources = config.sources + (id to replacement)))
-                    selected = null
-                }
-                Row {
-                    val hidden = id in config.hidden
-                    TextButton({ update(config.copy(hidden = if (hidden) config.hidden - id else config.hidden + id)) }) {
-                        Text(if (hidden) "Show" else "Hide")
-                    }
-                    TextButton({
-                        context.getSharedPreferences("source-cache", Context.MODE_PRIVATE).edit().remove(id).remove("$id.time").remove("$id.source").apply()
-                        update(config.removeSource(id)); selected = null
-                    }) { Text("Remove") }
-                }
-            }
-        } }
-        if (canAdd) {
-            SectionTitle("Add a source")
-            Choices(catalog.keys + listOf("Date", "Text"), category) { category = it }
-            key(category) {
-                val items = catalog[category]
-                when {
-                    items == null -> LocalEntry(null, category, ::add)
-                    category == "Weather" || category == "Sun" -> CitySearch(items, category == "Sun", config, ::add)
-                    category == "Sports" -> SportsCatalog(items, config, ::add, update)
-                    category == "Transit" -> TransitCatalog(items, config, ::add)
-                    else -> items.forEach { CatalogRow(it, config, ::add) }
-                }
-                if (category == "Device" && config.sources[selected]?.device !in listOf(DeviceStat.TODAY, DeviceStat.WEEK)) UsageAccess()
-            }
+    Choices(catalog.keys + listOf("Date", "Text"), category) { category = it }
+    key(category) {
+        val items = catalog[category]
+        when {
+            items == null -> LocalEntry(null, category, add)
+            category == "Weather" || category == "Sun" -> CitySearch(items, category == "Sun", config, add)
+            category == "Sports" -> SportsCatalog(items, config, add, update)
+            category == "Transit" -> TransitCatalog(items, config, add)
+            else -> items.forEach { CatalogRow(it, config, add) }
         }
     }
 }
@@ -112,14 +125,14 @@ fun Sources(config: Config, update: (Config) -> Unit, initial: String?) {
 internal fun CatalogRow(source: Source, config: Config, add: (Source) -> Unit,
                         detail: String = source.device?.description ?: source.url!!.toHttpUrl().host,
                         title: String = source.title) {
-    val added = source in config.sources.values
-    Row(Modifier.fillMaxWidth().clickable(enabled = !added) { add(source) }.heightIn(min = 60.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+    val added = config.sources.values.any { it == source || (it.icon == RowIcon.Rail && it.url == source.url) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 10.dp)) {
             Text(title)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(if (added) "Added" else "Add", color = MaterialTheme.colorScheme.primary)
+        if (added) Text("Added", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else OutlinedButton({ add(source) }) { Text("Add") }
     }
 }
 
@@ -137,24 +150,11 @@ private fun TransitCatalog(items: List<Source>, config: Config, add: (Source) ->
         }
     }
     var city by remember { mutableStateOf("All") }
-    Text("Transit examples", style = MaterialTheme.typography.titleMedium)
     Choices(listOf("All") + groups.keys, city) { city = it }
-    (groups[city] ?: items).forEach { CatalogRow(it, config, add) }
-}
-
-private fun Source.description() = device?.description ?: url ?: render().orEmpty()
-
-@Composable
-private fun UsageAccess() {
-    val context = LocalContext.current
-    Text("Screen time estimates how long the screen was on and unlocked. Android may keep only part of the history. " +
-        "Usage access lets Still see app activity. Still uses only screen and lock events, which stay on this device.",
-        style = MaterialTheme.typography.bodyMedium)
-    TextButton({
-        runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }.onFailure {
-            Toast.makeText(context, "Open Usage access in Android Settings", Toast.LENGTH_LONG).show()
-        }
-    }) { Text("Usage access settings") }
+    groups.filterKeys { city == "All" || city == it }.forEach { (name, routes) ->
+        SectionTitle(name)
+        routes.forEach { CatalogRow(it, config, add, title = it.displayTitle()) }
+    }
 }
 
 @Composable
@@ -167,10 +167,9 @@ private fun LocalEntry(source: Source?, kind: String = if (source?.date != null)
         if (date) Source(title.trim(), listOf(if (mode == "Date") "{date|date}" else "{date|days}"), date = value.trim(), link = source?.link)
         else Source(title.trim(), listOf(value.trim()), link = source?.link)
     }.getOrNull()
-    OutlinedTextField(title, { title = it.take(48) }, Modifier.fillMaxWidth(), singleLine = true,
-        label = { Text("Title") })
+    OutlinedTextField(title, { title = it.take(48) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Title") })
     OutlinedTextField(value, { value = it.take(128) }, Modifier.fillMaxWidth(), singleLine = true,
         label = { Text(if (date) "YYYY-MM-DD" else "Text") })
     if (date) Choices(listOf("Date", "Countdown"), mode) { mode = it }
-    TextButton({ draft?.let(save) }, enabled = draft != null) { Text(if (source == null) "Add" else "Save") }
+    Button({ draft?.let(save) }, enabled = draft != null) { Text(if (source == null) "Add" else "Save") }
 }

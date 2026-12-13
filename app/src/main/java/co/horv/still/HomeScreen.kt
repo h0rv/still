@@ -41,6 +41,11 @@ fun HomeScreen(config: Config, wallpaper: ImageBitmap?, installed: Map<String, S
     val context = LocalContext.current
     val apps = installed.orEmpty()
     val rows = remember(config.order, config.hidden) { config.order.filterNot(config.hidden::contains) }
+    val use24 = config.clockFormat.is24(context)
+    val paired = config.compactHeader && CLOCK in rows && rows.getOrNull(rows.indexOf(CLOCK) + 1) == DATE
+    val weatherCities = remember(rows, config.sources) {
+        rows.mapNotNull { config.sources[it] }.filter { it.icon == RowIcon.Temperature }.map { it.homeTitle() }.toSet()
+    }
     val watch = remember(config, apps) {
         if (!config.dotsEnabled) emptySet() else rows.filter { it in config.dots && it in apps }.toSet()
     }
@@ -56,7 +61,7 @@ fun HomeScreen(config: Config, wallpaper: ImageBitmap?, installed: Map<String, S
     val swipe by rememberUpdatedState<(Swipe) -> Unit> { direction ->
         when (direction) {
             Swipe.Up -> navigate(Page.Apps)
-            Swipe.Down -> if (!ShadeService.expand()) Toast.makeText(context, "Swipe from the top edge", Toast.LENGTH_SHORT).show()
+            Swipe.Down -> if (!ShadeService.expand()) Toast.makeText(context, "Enable swipe down in Edit → Shortcuts", Toast.LENGTH_SHORT).show()
             Swipe.Left -> launch(config.left)
             Swipe.Right -> launch(config.right)
         }
@@ -83,24 +88,42 @@ fun HomeScreen(config: Config, wallpaper: ImageBitmap?, installed: Map<String, S
                         delay(60000L - now.time % 60000L)
                     }
                 }
+                val compact = paired && this@BoxWithConstraints.maxWidth >= 300.dp && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.5f
+                val calendar = Modifier.pressBounds().combinedClickable(onLongClick = ::edit, onClick = {
+                    val time = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build()
+                    system(Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(time, System.currentTimeMillis())))
+                }).padding(10.dp)
                 for (id in rows) key(id) {
-                    when (id) {
-                        CLOCK -> Text(DateFormat.format(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", now).toString(),
-                            modifier = Modifier.pressBounds().combinedClickable(onLongClick = ::edit,
-                                onClick = { system(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }).padding(horizontal = 10.dp),
-                            color = color(CLOCK), fontFamily = if (config.font == "Instrument") clockFace else face,
-                            fontWeight = FontWeight.Bold, letterSpacing = (-5).sp, maxLines = 1,
-                            autoSize = TextAutoSize.StepBased(32.sp, if (config.font == "Mono") 76.sp else 94.sp))
-                        DATE -> Text(config.label(DateFormat.format("EEEE, MMM d", now).toString()),
-                            full.pressBounds().combinedClickable(onLongClick = ::edit, onClick = {
-                                val time = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build()
-                                system(Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(time, System.currentTimeMillis())))
-                            }).padding(10.dp), color = color(DATE), style = MaterialTheme.typography.bodyLarge)
-                        GAP -> Spacer(Modifier.weight(1f).heightIn(min = 24.dp))
-                        PLAYER -> PlayerRow(track, color(PLAYER), system, config.coverArt)
-                        in config.sources -> SourceRow(id, config.sources.getValue(id), color(DATE), active,
-                            config.label(config.sources.getValue(id).title), config.hideOffseason,
-                            { system(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }, { showSources(id) })
+                    when {
+                        id == CLOCK -> Row(full, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(DateFormat.format(if (use24) "HH:mm" else "h:mm", now).toString(),
+                                modifier = Modifier.weight(1f, fill = false).pressBounds().combinedClickable(onLongClick = ::edit,
+                                    onClick = { system(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }).padding(horizontal = 10.dp),
+                                color = color(CLOCK), fontFamily = if (config.font == "Instrument") clockFace else face,
+                                fontWeight = FontWeight.Bold, letterSpacing = (-4).sp, maxLines = 1,
+                                autoSize = TextAutoSize.StepBased(28.sp, if (compact) 74.sp else if (config.font == "Mono") 76.sp else 94.sp))
+                            if (compact) Text(config.label(DateFormat.format("EEEE\nMMM d", now).toString()),
+                                calendar, color = color(DATE), textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                style = MaterialTheme.typography.bodyLarge)
+                        }
+                        id == DATE -> if (!compact) Text(config.label(DateFormat.format("EEEE, MMM d", now).toString()),
+                            full.then(calendar), color = color(DATE), style = MaterialTheme.typography.bodyLarge)
+                        id.isSpace() -> {
+                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.weight(1f))
+                        }
+                        id == PLAYER -> PlayerRow(track, color(PLAYER), system, config.coverArt)
+                        id in config.sources -> {
+                            val source = config.sources.getValue(id)
+                            if (source.device == DeviceStat.SCREEN_TIME) {
+                                ScreenTimeRow(color(DATE), active, config.lowercase) { showSources(id) }
+                            } else {
+                                val title = if (source.icon == RowIcon.Sun && weatherCities.size == 1 && source.homeTitle() in weatherCities)
+                                    "Daylight" else source.homeTitle()
+                                SourceRow(id, source, color(DATE), active, config.label(title), config.hideOffseason, use24,
+                                    { system(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }, { showSources(id) })
+                            }
+                        }
                         else -> apps[id]?.let { label ->
                             val dot = access && id in watch && id.substringBefore('/') in MediaAccess.pending
                             Row(full.pressBounds().combinedClickable(onClick = { if (options == id) editApp(null) else launch(id) },

@@ -42,15 +42,19 @@ fun EditScreen(config: Config, photo: String?, installed: Map<String, String>?, 
     val apps = installed.orEmpty()
     val scroll = rememberScrollState()
     val full = Modifier.fillMaxWidth()
+    val media = mediaAllowed()
+    RowActions(config, update) { remove ->
     Column(Modifier.verticalScroll(scroll)) {
         val actions = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.surface)
         Row(full.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button({ navigate(Page.Pins) }, Modifier.weight(1f), colors = actions) { Text("Choose apps") }
-            Button(sources, Modifier.weight(1f), colors = actions) { Text("Sources") }
+            Button({ navigate(Page.Pins) }, Modifier.weight(1f), contentPadding = PaddingValues(8.dp), colors = actions) { Text("Apps") }
+            Button(sources, Modifier.weight(1f), contentPadding = PaddingValues(8.dp), colors = actions) { Text("Sources") }
+            OutlinedButton({ update(config.addSpace()) }, Modifier.weight(1f), enabled = config.order.size < MAX_ROWS,
+                contentPadding = PaddingValues(8.dp)) { Text("+ Space") }
         }
-        HomeRows(config, apps, scroll, options, editApp, update)
-        val missing = config.order.filter { it !in defaults && it !in apps && it !in config.sources }.toSet()
+        HomeRows(config, apps, scroll, options, editApp, update, remove)
+        val missing = config.order.filter { !it.isSpace() && it !in defaults && it !in apps && it !in config.sources }.toSet()
         if (!installed.isNullOrEmpty() && missing.isNotEmpty()) {
             TextButton({ update(config.copy(order = config.order - missing, hidden = config.hidden - missing)) }) { Text("Remove missing apps") }
         }
@@ -62,12 +66,27 @@ fun EditScreen(config: Config, photo: String?, installed: Map<String, String>?, 
                 Text(config.label(config.names[id] ?: apps[id] ?: id.substringBefore('/').ifEmpty { "None" }), color = MaterialTheme.colorScheme.primary)
             }
         }
+        Row(full.pressBounds().clickable { system(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }.padding(10.dp)) {
+            Text("Swipe down", Modifier.weight(1f))
+            Text("Notifications ↗", color = MaterialTheme.colorScheme.primary)
+        }
         SectionTitle("Preferences")
         ToggleRow("Lowercase labels", config.lowercase, full) { update(config.copy(lowercase = it)) }
         ToggleRow("Open single search result", config.autoLaunch, full) { update(config.copy(autoLaunch = it)) }
-        ToggleRow("Cover art", config.coverArt, full) { update(config.copy(coverArt = it)) }
-        ToggleRow("Notification dots", config.dotsEnabled, full) { update(config.copy(dotsEnabled = it)) }
-        if (config.dotsEnabled) Text("Hold an app to choose its dot.", style = MaterialTheme.typography.bodySmall)
+        ToggleRow("Cover art", config.coverArt, full) { enabled ->
+            update(config.copy(coverArt = enabled, hidden = if (enabled) config.hidden - PLAYER else config.hidden))
+            if (enabled && !media) context.requestMediaAccess()
+        }
+        ToggleRow("Notification dots", config.dotsEnabled, full) { enabled ->
+            update(config.copy(dotsEnabled = enabled))
+            if (enabled && !media) context.requestMediaAccess()
+        }
+        if (config.dotsEnabled && media) Text("Hold an app to choose its dot.", style = MaterialTheme.typography.bodySmall)
+        if ((config.dotsEnabled || config.coverArt) && !media) TextButton({ context.requestMediaAccess() }) { Text("Allow notification access") }
+        SectionTitle("Clock")
+        val formats = mapOf("System" to ClockFormat.System, "12 hour" to ClockFormat.Twelve, "24 hour" to ClockFormat.TwentyFour)
+        Choices(formats.keys, formats.entries.first { it.value == config.clockFormat }.key) { update(config.copy(clockFormat = formats.getValue(it))) }
+        ToggleRow("Date beside clock", config.compactHeader, full) { update(config.copy(compactHeader = it)) }
         SectionTitle("Motion")
         Choices(Motion.entries.map { it.name }, config.motion.name) { update(config.copy(motion = Motion.valueOf(it))) }
         SectionTitle("Typeface")
@@ -84,15 +103,10 @@ fun EditScreen(config: Config, photo: String?, installed: Map<String, String>?, 
         Details("Backup") {
             Backup(config) { restored ->
                 context.getSharedPreferences("source-cache", Context.MODE_PRIVATE).edit().clear().apply()
-                withoutPhoto(restored.copy(hidden = restored.hidden + restored.sources.filterValues { it.url != null }.keys))
+                withoutPhoto(restored.copy(hidden = restored.hidden + restored.sources.filterValues { it.url != null }.keys).combineScreenTime())
             }
         }
-        Details("Permissions") {
-            Text("Playback and dots require notification access. Android may expose private messages.", style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton({ system(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) { Text("Notification access") }
-            Text("Swipe from the top edge without extra permissions. Swiping down anywhere requires Accessibility access. Still only opens notifications.", style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton({ system(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Accessibility") }
-        }
         Spacer(Modifier.height(16.dp))
+    }
     }
 }

@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Launcher(prefs: SharedPreferences) {
-        var config by remember { mutableStateOf(prefs.getString("config", null)?.let { runCatching { Config.decode(it) }.getOrNull() } ?: Config(
+        var config by remember { mutableStateOf(prefs.getString("config", null)?.let { runCatching { Config.decode(it).combineScreenTime() }.getOrNull() } ?: Config(
             order = prefs.getString("order", null)?.split('|') ?: defaults,
             hidden = prefs.getStringSet("hidden", emptySet()).orEmpty(),
             colors = amoled.mapValues { prefs.getString(it.key, it.value)!! },

@@ -26,7 +26,9 @@ data class Config(
     val lowercase: Boolean = false,
     val autoLaunch: Boolean = false,
     val coverArt: Boolean = false,
-    val hideOffseason: Boolean = true
+    val hideOffseason: Boolean = true,
+    val clockFormat: ClockFormat = ClockFormat.System,
+    val compactHeader: Boolean = true
 ) {
     fun label(name: String) = if (lowercase) name.lowercase() else name
 
@@ -48,6 +50,8 @@ data class Config(
         put("autoLaunch", autoLaunch)
         put("coverArt", coverArt)
         put("hideOffseason", hideOffseason)
+        put("clockFormat", clockFormat.name)
+        put("compactHeader", compactHeader)
         put("left", left)
         put("right", right)
         put("sources", JSONObject(sources.mapValues { it.value.json() }))
@@ -84,13 +88,15 @@ data class Config(
                 motion = Motion.valueOf(json.optString("motion", Motion.Quick.name)),
                 dotsEnabled = json.optBoolean("dotsEnabled", dots.isNotEmpty()),
                 lowercase = json.optBoolean("lowercase"), autoLaunch = json.optBoolean("autoLaunch"),
-                coverArt = json.optBoolean("coverArt"), hideOffseason = json.optBoolean("hideOffseason", true)
+                coverArt = json.optBoolean("coverArt"), hideOffseason = json.optBoolean("hideOffseason", true),
+                clockFormat = ClockFormat.valueOf(json.optString("clockFormat", ClockFormat.System.name)),
+                compactHeader = json.optBoolean("compactHeader", true)
             )
             val component = Regex("[a-zA-Z0-9_.]+/[^/|\\s]+")
             with(config) {
-                require(order.containsAll(defaults) && order.distinct() == order && order.size <= 512)
+                require(order.containsAll(defaults - GAP) && order.distinct() == order && order.size <= MAX_ROWS)
                 require(order.containsAll(sources.keys))
-                require((order + hidden).all { it in defaults || it in sources || component.matches(it) })
+                require((order + hidden).all { it in defaults || it.isSpace() || it in sources || component.matches(it) })
                 require((names.keys + excluded + dots + listOfNotNull(left.ifEmpty { null }, right.ifEmpty { null })).all(component::matches))
                 require(names.values.all { it.isNotBlank() && it.length <= 64 && it.none(Char::isISOControl) })
                 require(colors.keys == paper.keys && colors.values.all { it.matches(Regex("[0-9a-fA-F]{6}")) })

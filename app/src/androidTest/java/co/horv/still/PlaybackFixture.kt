@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import java.io.Closeable
 
 /** Local session for ScreenTour. Read fixture.track inside setContent and close after capture. */
-class PlaybackFixture(context: Context) : Closeable {
+class PlaybackFixture(context: Context, private val longForm: Boolean = false) : Closeable {
     private val session = MediaSession(context, "Still playback fixture")
     private val art = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888).apply {
         val canvas = Canvas(this)
@@ -29,19 +29,20 @@ class PlaybackFixture(context: Context) : Closeable {
         canvas.drawCircle(163f, 192f, 102f, paint)
     }
     private val metadata = MediaMetadata.Builder()
-        .putString(MediaMetadata.METADATA_KEY_TITLE, "Afterglow")
-        .putString(MediaMetadata.METADATA_KEY_ARTIST, "June Harbor")
-        .putLong(MediaMetadata.METADATA_KEY_DURATION, 248_000)
+        .putString(MediaMetadata.METADATA_KEY_TITLE, if (longForm) "Low Tide" else "Afterglow")
+        .putString(MediaMetadata.METADATA_KEY_ARTIST, if (longForm) "Field Notes" else "June Harbor")
+        .putLong(MediaMetadata.METADATA_KEY_DURATION, if (longForm) 5_400_000 else 248_000)
         .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art)
         .build()
 
     private fun state(playing: Boolean, position: Long) = PlaybackState.Builder()
         .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
             position, if (playing) 1f else 0f)
-        .setActions(PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SKIP_TO_NEXT)
+        .setActions(PlaybackState.ACTION_PLAY_PAUSE or if (longForm) PlaybackState.ACTION_SEEK_TO
+            else PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SKIP_TO_NEXT)
         .build()
 
-    var track by mutableStateOf(Track(session.controller, metadata, state(true, 86_000)))
+    var track by mutableStateOf(Track(session.controller, metadata, state(true, if (longForm) 1_286_000 else 86_000)))
         private set
 
     init {
@@ -50,6 +51,7 @@ class PlaybackFixture(context: Context) : Closeable {
         session.setCallback(object : MediaSession.Callback() {
             override fun onPlay() = update(true, track.position())
             override fun onPause() = update(false, track.position())
+            override fun onSeekTo(pos: Long) = update(track.playing, pos.coerceIn(0, track.duration))
             override fun onSkipToPrevious() = changeTitle("Afterglow")
             override fun onSkipToNext() = changeTitle("Golden Hour")
         }, Handler(Looper.getMainLooper()))

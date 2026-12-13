@@ -38,7 +38,7 @@ internal data class FeedResponse(val text: String?, val error: String = "", val 
 // A group adds several teams at once. Avoid sending a burst of requests to sprts.
 private val scheduleQueue = Semaphore(1)
 
-internal suspend fun Source.fetch(hideOffseason: Boolean): FeedResponse {
+internal suspend fun Source.fetch(hideOffseason: Boolean, use24: Boolean = true): FeedResponse {
     val endpoint = requireNotNull(url)
     val response = if (endpoint.startsWith("https://sprts.horv.co/")) {
         val first = scheduleQueue.withPermit { requestJson(endpoint) }
@@ -49,7 +49,10 @@ internal suspend fun Source.fetch(hideOffseason: Boolean): FeedResponse {
     } else requestJson(endpoint)
     val body = response.text ?: return response
     return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-        val text = runCatching { if (isTeam) teamReading(body, hideOffseason) else render(body) }.getOrNull()
+        val text = runCatching {
+            if (isTeam || nextGame) teamReading(body, hideOffseason, use24 = use24, nextOnly = nextGame)
+            else render(body, use24 = use24)
+        }.getOrNull()
         FeedResponse(text?.take(128), if (text == null) "No data" else "")
     }
 }

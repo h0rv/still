@@ -8,6 +8,7 @@ import android.media.session.MediaController
 import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.media.session.PlaybackState.*
 import android.os.Process
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
@@ -94,11 +95,54 @@ data class Track(val controller: MediaController, val metadata: MediaMetadata?, 
     val playing get() = state.state == PlaybackState.STATE_PLAYING
     val duration get() = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
 
-    fun position(): Long {
-        val updated = state.lastPositionUpdateTime
-        val elapsed = if (playing && updated > 0) (SystemClock.elapsedRealtime() - updated).coerceAtLeast(0) else 0L
-        return (state.position + elapsed * state.playbackSpeed.toDouble()).toLong().coerceIn(0, duration)
+    fun position(): Long = playbackPosition(state.position, duration, state.playbackSpeed,
+        state.lastPositionUpdateTime, SystemClock.elapsedRealtime(), playing)
+}
+
+internal fun playbackPosition(position: Long, duration: Long, speed: Float, updated: Long, now: Long, playing: Boolean): Long {
+    val elapsed = if (playing && updated > 0 && now > updated) now - updated else 0L
+    val current = if (elapsed > 0 && speed.isFinite()) (position + elapsed * speed.toDouble()).toLong() else position
+    return current.coerceIn(0, duration.takeIf { it > 0 } ?: Long.MAX_VALUE)
+}
+
+internal enum class Transport(val label: String) {
+    Previous("Previous"), Rewind("Rewind"), Back15("Back 15 seconds"),
+    Play("Play"), Pause("Pause"),
+    Ahead30("Forward 30 seconds"), Forward("Fast forward"), Next("Next");
+
+    fun send(track: Track) = with(track.controller.transportControls) {
+        when (this@Transport) {
+            Previous -> skipToPrevious()
+            Rewind -> rewind()
+            Back15, Ahead30 -> seekTo(skipTarget(track.position(), track.duration))
+            Play -> play()
+            Pause -> pause()
+            Forward -> fastForward()
+            Next -> skipToNext()
+        }
     }
+
+    fun skipTarget(current: Long, duration: Long): Long = when (this) {
+        Back15 -> (current - 15_000).coerceAtLeast(0)
+        Ahead30 -> {
+            val end = duration.takeIf { it > 0 } ?: Long.MAX_VALUE
+            if (end - current < 30_000) end else current + 30_000
+        }
+        else -> error("Not a timed skip")
+    }
+}
+
+internal fun transports(actions: Long, playing: Boolean, positionKnown: Boolean) = buildList {
+    fun supports(mask: Long) = actions and mask != 0L
+    val seek = positionKnown && supports(ACTION_SEEK_TO)
+    if (supports(ACTION_SKIP_TO_PREVIOUS)) add(Transport.Previous)
+    if (supports(ACTION_REWIND)) add(Transport.Rewind)
+    if (seek && !supports(ACTION_SKIP_TO_PREVIOUS or ACTION_REWIND)) add(Transport.Back15)
+    if (playing && supports(ACTION_PAUSE or ACTION_PLAY_PAUSE)) add(Transport.Pause)
+    if (!playing && supports(ACTION_PLAY or ACTION_PLAY_PAUSE)) add(Transport.Play)
+    if (seek && !supports(ACTION_SKIP_TO_NEXT or ACTION_FAST_FORWARD)) add(Transport.Ahead30)
+    if (supports(ACTION_FAST_FORWARD)) add(Transport.Forward)
+    if (supports(ACTION_SKIP_TO_NEXT)) add(Transport.Next)
 }
 
 private class Session(

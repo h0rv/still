@@ -43,6 +43,27 @@ class SourceTest {
         assertEquals("06:04 19:00 53", remote.render("""[{"sun":"2026-06-01T06:04","arrival":0,"temp":52.8}]"""))
     }
 
+    @Test fun timeUsesProviderClockForIsoAndSourceZoneForUnixSeconds() {
+        val source = Source("Time", listOf("{sun|time} {train|time} {midnight|time} {noon|time} {epoch|time}"),
+            "https://example.org", zone = "America/New_York")
+        val body = """{"sun":"2026-06-01T06:04","train":"2026-06-01T16:35:08.000+02:00","midnight":"00:00Z","noon":"12:00","epoch":0}"""
+        assertEquals("06:04 16:35 00:00 12:00 19:00", source.render(body))
+        assertEquals("6:04 AM 4:35 PM 12:00 AM 12:00 PM 7:00 PM", source.render(body, use24 = false))
+    }
+
+    @Test fun septaDeparturesWorkWithNewAndSavedTemplates() {
+        val source = Source("Train", listOf("{0.orig_departure_time|time} · {0.orig_delay}", "No train"),
+            "https://api.septa.org/api/NextToArrive/index.php?req1=Suburban")
+        val saved = source.copy(values = listOf("{0.orig_departure_time} · {0.orig_delay}"))
+        val body = """[{"orig_departure_time":"2:20PM","orig_delay":"On time"}]"""
+        for (train in listOf(source, saved)) {
+            assertEquals("14:20 · On time", train.render(body))
+            assertEquals("2:20 PM · On time", train.render(body, use24 = false))
+        }
+        assertEquals("No train", source.render(body.replace("2:20PM", "13:20PM")))
+        assertEquals("2:20PM · On time", saved.copy(url = "https://example.org").render(body))
+    }
+
     @Test fun rejectsCodeLocalTargetsAndCredentials() {
         for (url in listOf("file:///etc/hosts", "http://example.org", "https://localhost", "https://127.0.0.1", "https://user:pass@example.org")) {
             assertThrows(IllegalArgumentException::class.java) { Source("Test", listOf("{score}"), url) }

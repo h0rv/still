@@ -114,11 +114,11 @@
       "link": "https://www.subwaynow.app/routes/1"
     },
     {
-      "title": "Suburban → 30th St",
+      "title": "SEPTA · Suburban → 30th St",
       "url": "https://api.septa.org/api/NextToArrive/index.php?req1=Suburban%20Station&req2=30th%20Street%20Station&req3=3",
       "value": [
-        "{0.orig_departure_time} · {0.orig_delay}",
-        "{0.orig_departure_time}"
+        "{0.orig_departure_time|time} · {0.orig_delay}",
+        "{0.orig_departure_time|time}"
       ],
       "minutes": 1,
       "link": "https://www.septa.org/"
