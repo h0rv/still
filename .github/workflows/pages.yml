@@ -29,12 +29,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # A source push can precede the first published release.
-          if [[ $(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select(.draft == false and .prerelease == false)) | length') == 0 ]]; then
-            echo 'Waiting for the first release.'
+          # Pages identifies deployments by commit. Do not deploy a new version's
+          # commit with the previous APK while the maintainer is signing locally.
+          version=$(sed -n 's/^ *versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          [[ -n "$version" ]]
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select(.draft == false and .prerelease == false))[0].tag_name // empty')
+          if [[ "$tag" != "v$version" ]]; then
+            echo "Waiting for signed v$version. The release script will dispatch Pages."
             exit 0
           fi
-          gh release download -p Still.apk -p Still.apk.sha256 -p fdroid.zip
+          gh release download "$tag" -p Still.apk -p Still.apk.sha256 -p fdroid.zip
           sha256sum --check Still.apk.sha256
           unzip -q fdroid.zip -d site/fdroid
           repo=site/fdroid/repo
